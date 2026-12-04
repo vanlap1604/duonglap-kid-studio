@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-exe:
     runs-on: windows-latest
@@ -34,13 +37,14 @@ jobs:
           npm test
           npm run build
 
-      - name: Embed frontend and compile portable Windows .exe
+      - name: Embed frontend, test Go backend, and compile portable Windows .exe
         shell: pwsh
         run: |
           if (Test-Path desktop/dist) { Remove-Item -Recurse -Force desktop/dist }
           Copy-Item -Recurse frontend/dist desktop/dist
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Push-Location desktop
+          go test -v ./...
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
           $env:CGO_ENABLED = "0"
@@ -52,3 +56,19 @@ jobs:
         with:
           name: DuongLap-ToanTieuHoc-Windows-x64
           path: dist/DuongLap-ToanTieuHoc.exe
+
+      - name: Publish GitHub Release with Portable EXE (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $notes = @"
+          Phần mềm học Toán Tiểu học từ Lớp 1 đến Lớp 5 (25 chủ đề, luyện tập + thi thử tính giờ, 13 loại minh họa trực quan SVG, giải thích từng bước, trò chơi hóa và Góc Phụ Huynh).
+
+          ### Cách chạy nhanh trên Windows (không cần cài đặt)
+          1. Tải tệp **DuongLap-ToanTieuHoc.exe** bên dưới.
+          2. Nhấp đúp chuột để mở ngay — chạy 100% ngoại tuyến và tự động lưu tiến độ học tập vào tệp ``duonglap-math-data.json`` ngay cạnh tệp ``.exe``.
+          "@
+          gh release create $tag dist/DuongLap-ToanTieuHoc.exe --title "DuongLap Kid Studio $tag — Toán Tiểu Học (Lớp 1 – Lớp 5)" --notes $notes
