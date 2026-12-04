@@ -1,5 +1,20 @@
 import type { Difficulty, GradeLevel, MathQuestion } from '../types/math';
 import { getTopicById, getTopicsByGrade } from './curriculum';
+import {
+  genG2LogicCount,
+  genG2MoneyPolyline,
+  genG3LengthMass,
+  genG3MoneyVn,
+  genG3TimeCalendar,
+  genG4GeometryAdv,
+  genG4Measurements,
+  genG4Statistics,
+  genG4SumDiffRatio,
+  genG5CylinderSphere,
+  genG5FractionsMixed,
+  genG5Measurements,
+  genG5RatiosProportion,
+} from './extraGenerators';
 
 // ==================== HELPERS ====================
 
@@ -2746,25 +2761,38 @@ const TOPIC_GENERATORS: Record<string, () => MathQuestion> = {
   g2_add_sub_1000: genG2AddSub1000,
   g2_mul_div_2_5: genG2MulDiv25,
   g2_units_time: genG2UnitsTime,
+  g2_money_polyline: genG2MoneyPolyline,
   g2_word_problems: genG2WordProblems,
+  g2_logic_count: genG2LogicCount,
   // Grade 3
   g3_mul_div_table: genG3MulDivTable,
   g3_mul_div_multi: genG3MulDivMulti,
   g3_expressions: genG3Expressions,
   g3_geometry: genG3Geometry,
   g3_word_problems: genG3WordProblems,
+  g3_length_mass: genG3LengthMass,
+  g3_time_calendar: genG3TimeCalendar,
+  g3_money_vn: genG3MoneyVn,
   // Grade 4
   g4_large_ops: genG4LargeOps,
   g4_average: genG4Average,
   g4_fractions_intro: genG4FractionsIntro,
   g4_fractions_ops: genG4FractionsOps,
   g4_sum_diff: genG4SumDiff,
+  g4_sum_diff_ratio: genG4SumDiffRatio,
+  g4_measurements: genG4Measurements,
+  g4_geometry_adv: genG4GeometryAdv,
+  g4_statistics: genG4Statistics,
   // Grade 5
+  g5_fractions_mixed: genG5FractionsMixed,
   g5_decimals_ops: genG5DecimalsOps,
   g5_percent: genG5Percent,
+  g5_ratios_proportion: genG5RatiosProportion,
   g5_geometry_area: genG5GeometryArea,
   g5_volume: genG5Volume,
   g5_motion: genG5Motion,
+  g5_measurements: genG5Measurements,
+  g5_cylinder_sphere: genG5CylinderSphere,
 };
 
 export function generateQuestionForTopic(
@@ -2802,6 +2830,32 @@ export function generatePracticeSet(
       seenPrompts.add(q.prompt);
       results.push(q);
     }
+  }
+  return results;
+}
+
+/**
+ * Generates a balanced, progressive 20-exercise printable worksheet for any topic:
+ * Bài 1–6: Cơ bản, Bài 7–15: Tiêu chuẩn, Bài 16–20: Nâng cao (with deduplication).
+ */
+export function generateWorksheet20(topicId: string): MathQuestion[] {
+  const plan: Difficulty[] = [
+    ...Array<Difficulty>(6).fill('easy'),
+    ...Array<Difficulty>(9).fill('medium'),
+    ...Array<Difficulty>(5).fill('hard'),
+  ];
+  const results: MathQuestion[] = [];
+  const seenPrompts = new Set<string>();
+
+  for (const diff of plan) {
+    let chosen = generateQuestionForTopic(topicId, diff);
+    let tries = 0;
+    while (seenPrompts.has(chosen.prompt) && tries < 10) {
+      chosen = generateQuestionForTopic(topicId, diff);
+      tries += 1;
+    }
+    seenPrompts.add(chosen.prompt);
+    results.push(chosen);
   }
   return results;
 }

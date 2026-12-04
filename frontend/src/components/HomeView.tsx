@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   AlertCircle,
   BarChart3,
@@ -12,6 +12,7 @@ import {
   Percent,
   PieChart,
   Play,
+  Printer,
   Ruler,
   Scale,
   Search,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react';
 import { GRADES, getGradeInfo, getTopicsByGrade } from '../engine/curriculum';
 import { getLevelInfo } from '../engine/gamification';
-import type { GradeLevel, StudentProfile, TopicDefinition } from '../types/math';
+import type { GradeLevel, StudentProfile, TopicCategory, TopicDefinition } from '../types/math';
 import { MascotOwl } from './Avatars';
 
 interface HomeViewProps {
@@ -32,6 +33,7 @@ interface HomeViewProps {
   onSelectGrade: (grade: GradeLevel) => void;
   onOpenTopicDetail: (topic: TopicDefinition) => void;
   onQuickStartTopic: (topic: TopicDefinition) => void;
+  onOpenWorksheet: (topic: TopicDefinition) => void;
   onStartExam: (grade: GradeLevel) => void;
   onStartWeakReview: (topicIds: string[]) => void;
 }
@@ -83,12 +85,24 @@ export function HomeView({
   onSelectGrade,
   onOpenTopicDetail,
   onQuickStartTopic,
+  onOpenWorksheet,
   onStartExam,
   onStartWeakReview,
 }: HomeViewProps) {
+  const [categoryFilter, setCategoryFilter] = useState<'all' | TopicCategory>('all');
   const level = getLevelInfo(profile.xp);
   const gradeInfo = getGradeInfo(selectedGrade);
   const topics = getTopicsByGrade(selectedGrade);
+
+  const availableCategories = Array.from(new Set(topics.map((t) => t.category)));
+  const effectiveCategory =
+    categoryFilter === 'all' || availableCategories.includes(categoryFilter)
+      ? categoryFilter
+      : 'all';
+  const visibleTopics =
+    effectiveCategory === 'all'
+      ? topics
+      : topics.filter((t) => t.category === effectiveCategory);
 
   const todayMin = Math.floor(todayStudySec / 60);
   const todayRemSec = todayStudySec % 60;
@@ -124,7 +138,7 @@ export function HomeView({
               <div className="level-bar-wrap">
                 <div className="level-bar-meta" style={{ color: studyGoalPct >= 100 ? 'var(--emerald-600)' : 'var(--sky-600)' }}>
                   <span>
-                    ⏱ Thời gian học hôm nay: {todayMin}p {todayRemSec < 10 ? `0${todayRemSec}` : todayRemSec}s
+                    ⏱ Hôm nay: {todayMin}p {todayRemSec < 10 ? `0${todayRemSec}` : todayRemSec}s
                   </span>
                   <span>Mục tiêu {goalMin}p</span>
                 </div>
@@ -182,7 +196,9 @@ export function HomeView({
       <section aria-label="Chọn khối lớp">
         <div className="section-header">
           <div>
-            <h2 className="section-title">Chương trình Toán Tiểu học</h2>
+            <h2 className="section-title">
+              Chương trình Toán Tiểu học Hà Nội ({topics.length} chuyên đề {gradeInfo.title})
+            </h2>
             <p className="section-sub">{gradeInfo.subtitle}</p>
           </div>
         </div>
@@ -196,10 +212,34 @@ export function HomeView({
               aria-selected={selectedGrade === g.grade}
               className={`grade-tab ${selectedGrade === g.grade ? 'active' : ''}`}
               style={{ '--grade-color': g.color } as CSSProperties}
-              onClick={() => onSelectGrade(g.grade)}
+              onClick={() => {
+                setCategoryFilter('all');
+                onSelectGrade(g.grade);
+              }}
             >
               <span className="grade-tab-title">{g.title}</span>
               <span className="grade-tab-age">{g.ageRange}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Mind-Map Category Filter Pills */}
+        <div className="category-filter-row" aria-label="Lọc theo mảng kiến thức">
+          <button
+            type="button"
+            className={`cat-pill ${effectiveCategory === 'all' ? 'active' : ''}`}
+            onClick={() => setCategoryFilter('all')}
+          >
+            Tất cả ({topics.length})
+          </button>
+          {availableCategories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`cat-pill ${effectiveCategory === cat ? 'active' : ''}`}
+              onClick={() => setCategoryFilter(cat)}
+            >
+              {cat} ({topics.filter((t) => t.category === cat).length})
             </button>
           ))}
         </div>
@@ -208,7 +248,7 @@ export function HomeView({
       {/* Topics Grid */}
       <section aria-label={`Danh sách chủ đề ${gradeInfo.title}`}>
         <div className="topic-grid">
-          {topics.map((topic) => {
+          {visibleTopics.map((topic) => {
             const stat = profile.topicStats[topic.id];
             const attempted = stat?.attempted ?? 0;
             const accuracy = attempted > 0 ? Math.round((stat.correct / attempted) * 100) : 0;
@@ -235,7 +275,8 @@ export function HomeView({
                     <div className={`topic-icon-box accent-${topic.accent}`}>
                       <TopicIcon name={topic.icon} />
                     </div>
-                    <div>
+                    <div style={{ flex: 1 }}>
+                      <span className="topic-cat-badge">{topic.category}</span>
                       <h3>{topic.title}</h3>
                       <p>{topic.description}</p>
                     </div>
@@ -247,7 +288,7 @@ export function HomeView({
 
                 <div className="topic-card-footer">
                   <div className="topic-mastery-row">
-                    <span>{attempted > 0 ? `Đã làm ${attempted} câu` : 'Bài giảng chi tiết + bài tập'}</span>
+                    <span>{attempted > 0 ? `Đã làm ${attempted} câu` : 'Bài giảng + 20 bài in giấy'}</span>
                     <span className={`badge-pill ${statusClass}`}>{statusText}</span>
                   </div>
                   <div className="progress-track" style={{ height: 7 }}>
@@ -263,8 +304,17 @@ export function HomeView({
                       style={{ flex: 1 }}
                       onClick={() => onOpenTopicDetail(topic)}
                     >
-                      <BookOpen size={16} />
-                      <span>Học chi tiết & Luyện tập</span>
+                      <BookOpen size={15} />
+                      <span>Học & Luyện tập</span>
+                    </button>
+                    <button
+                      id={`btn-print-${topic.id}`}
+                      className="btn btn-amber btn-sm"
+                      title="Mở phiếu 20 bài tập để in ra giấy A4"
+                      onClick={() => onOpenWorksheet(topic)}
+                    >
+                      <Printer size={15} />
+                      <span>In 20 bài</span>
                     </button>
                     <button
                       id={`btn-quick-${topic.id}`}
@@ -272,7 +322,7 @@ export function HomeView({
                       title="Vào làm nhanh 10 câu ngay"
                       onClick={() => onQuickStartTopic(topic)}
                     >
-                      <Play size={15} fill="currentColor" />
+                      <Play size={14} fill="currentColor" />
                     </button>
                   </div>
                 </div>

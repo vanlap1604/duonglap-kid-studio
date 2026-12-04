@@ -762,5 +762,209 @@ export function VisualAid({ aid, revealed = false }: { aid: VisualAidType; revea
         </div>
       );
     }
+
+    case 'bar_chart_stats': {
+      const maxVal = Math.max(...aid.items.map((it) => it.value), 1);
+      return (
+        <div style={{ width: '100%', maxWidth: 420 }}>
+          <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '0.88rem', color: '#0F766E', marginBottom: 8 }}>
+            {aid.title} (Đơn vị: {aid.unit})
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${aid.items.length}, 1fr)`,
+              gap: 12,
+              alignItems: 'end',
+              height: 135,
+              padding: '12px 14px 8px',
+              background: '#FFFFFF',
+              borderRadius: 14,
+              border: '2px solid #E8DEC8',
+            }}
+          >
+            {aid.items.map((it) => {
+              const hPct = Math.max(16, Math.round((it.value / maxVal) * 100));
+              return (
+                <div key={it.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: 4 }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 900, color: '#1E293B' }}>{it.value}</span>
+                  <div
+                    style={{
+                      width: '72%',
+                      maxWidth: 42,
+                      height: `${hPct * 0.72}%`,
+                      background: it.color,
+                      borderRadius: '8px 8px 3px 3px',
+                    }}
+                  />
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#475569', textAlign: 'center' }}>
+                    {it.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    case 'vn_money': {
+      const billColors: Record<number, { bg: string; border: string; text: string }> = {
+        1000: { bg: '#FEF3C7', border: '#D97706', text: '#92400E' },
+        2000: { bg: '#E2E8F0', border: '#64748B', text: '#334155' },
+        5000: { bg: '#E0F2FE', border: '#0284C7', text: '#0369A1' },
+        10000: { bg: '#FEF9C3', border: '#CA8A04', text: '#854D0E' },
+        20000: { bg: '#DBEAFE', border: '#2563EB', text: '#1D4ED8' },
+        50000: { bg: '#FCE7F3', border: '#DB2777', text: '#9D174D' },
+        100000: { bg: '#DCFCE7', border: '#16A34A', text: '#15803D' },
+      };
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+          {aid.bills.map((b, i) => {
+            const st = billColors[b] ?? { bg: '#CCFBF1', border: '#0D9488', text: '#0F766E' };
+            return (
+              <div
+                key={`${b}_${i}`}
+                style={{
+                  minWidth: 104,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: st.bg,
+                  border: `2.5px solid ${st.border}`,
+                  color: st.text,
+                  textAlign: 'center',
+                  boxShadow: '0 2px 0 rgba(15,23,42,0.1)',
+                }}
+              >
+                <div style={{ fontSize: '0.68rem', fontWeight: 700, opacity: 0.85 }}>TIỀN VIỆT NAM</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 900, marginTop: 2 }}>
+                  {b.toLocaleString('vi-VN')} đ
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    case 'angle_diagram': {
+      return (
+        <svg width="240" height="140" viewBox="0 0 240 140" aria-label="Hình minh họa các loại góc">
+          {aid.kind === 'acute' && (
+            <g>
+              <path d="M 105 110 A 35 35 0 0 0 92 80" fill="none" stroke="#EA580C" strokeWidth="2.5" />
+              <line x1="70" y1="110" x2="195" y2="110" stroke="#0D9488" strokeWidth="4" strokeLinecap="round" />
+              <line x1="70" y1="110" x2="145" y2="30" stroke="#0D9488" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="70" cy="110" r="5" fill="#EA580C" />
+            </g>
+          )}
+          {aid.kind === 'right' && (
+            <g>
+              <rect x="70" y="90" width="20" height="20" fill="none" stroke="#EA580C" strokeWidth="2.5" />
+              <line x1="70" y1="110" x2="195" y2="110" stroke="#0284C7" strokeWidth="4" strokeLinecap="round" />
+              <line x1="70" y1="110" x2="70" y2="24" stroke="#0284C7" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="70" cy="110" r="5" fill="#EA580C" />
+            </g>
+          )}
+          {aid.kind === 'obtuse' && (
+            <g>
+              <path d="M 155 110 A 35 35 0 0 0 92 92" fill="none" stroke="#EA580C" strokeWidth="2.5" />
+              <line x1="120" y1="110" x2="212" y2="110" stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
+              <line x1="120" y1="110" x2="46" y2="38" stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="120" cy="110" r="5" fill="#EA580C" />
+            </g>
+          )}
+          {aid.kind === 'straight' && (
+            <g>
+              <path d="M 155 88 A 35 35 0 0 0 85 88" fill="none" stroke="#EA580C" strokeWidth="2.5" />
+              <line x1="25" y1="88" x2="215" y2="88" stroke="#16A34A" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="120" cy="88" r="5.5" fill="#EA580C" />
+            </g>
+          )}
+        </svg>
+      );
+    }
+
+    case 'quad_shape': {
+      return (
+        <svg width="280" height="160" viewBox="0 0 280 160" aria-label="Hình bình hành và hình thoi">
+          {aid.shape === 'parallelogram' ? (
+            <g>
+              <polygon points="72,30 232,30 198,125 38,125" fill="#CCFBF1" stroke="#0D9488" strokeWidth="3" strokeLinejoin="round" />
+              <line x1="72" y1="30" x2="72" y2="125" stroke="#EA580C" strokeWidth="2.5" strokeDasharray="6 4" />
+              <rect x="72" y="113" width="12" height="12" fill="none" stroke="#EA580C" strokeWidth="2" />
+              <text x="82" y="84" fontSize="14" fontWeight="800" fill="#C2410C">
+                h = {aid.labels.height}
+              </text>
+              <text x="122" y="148" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0F766E">
+                Đáy = {aid.labels.base}
+              </text>
+            </g>
+          ) : (
+            <g>
+              <polygon points="140,16 235,80 140,144 45,80" fill="#FEF3C7" stroke="#D97706" strokeWidth="3" strokeLinejoin="round" />
+              <line x1="140" y1="16" x2="140" y2="144" stroke="#0D9488" strokeWidth="2.2" strokeDasharray="5 4" />
+              <line x1="45" y1="80" x2="235" y2="80" stroke="#0284C7" strokeWidth="2.2" strokeDasharray="5 4" />
+              <text x="188" y="72" fontSize="13" fontWeight="800" fill="#0369A1">
+                m = {aid.labels.m}
+              </text>
+              <text x="148" y="45" fontSize="13" fontWeight="800" fill="#0F766E">
+                n = {aid.labels.n}
+              </text>
+            </g>
+          )}
+        </svg>
+      );
+    }
+
+    case 'solid_3d': {
+      if (aid.shape === 'cylinder') {
+        return (
+          <svg width="200" height="150" viewBox="0 0 200 150" aria-label="Hình trụ">
+            <ellipse cx="100" cy="116" rx="48" ry="16" fill="#7DD3FC" stroke="#0284C7" strokeWidth="2.8" />
+            <rect x="52" y="34" width="96" height="82" fill="#BAE6FD" />
+            <line x1="52" y1="34" x2="52" y2="116" stroke="#0284C7" strokeWidth="2.8" />
+            <line x1="148" y1="34" x2="148" y2="116" stroke="#0284C7" strokeWidth="2.8" />
+            <ellipse cx="100" cy="34" rx="48" ry="16" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2.8" />
+          </svg>
+        );
+      }
+      if (aid.shape === 'sphere') {
+        return (
+          <svg width="180" height="150" viewBox="0 0 180 150" aria-label="Hình cầu">
+            <defs>
+              <radialGradient id="sphereGrad" cx="35%" cy="32%" r="65%">
+                <stop offset="0%" stopColor="#FEF08A" />
+                <stop offset="100%" stopColor="#F97316" />
+              </radialGradient>
+            </defs>
+            <circle cx="90" cy="75" r="54" fill="url(#sphereGrad)" stroke="#C2410C" strokeWidth="2.8" />
+            <ellipse cx="90" cy="75" rx="54" ry="18" fill="none" stroke="#FFF7ED" strokeWidth="2" strokeDasharray="5 4" />
+          </svg>
+        );
+      }
+      const lbls = aid.labels ?? ['3 cm', '5 cm', '4 cm'];
+      return (
+        <svg width="320" height="125" viewBox="0 0 320 125" aria-label="Đường gấp khúc ABCD">
+          <polyline points="26,94 114,32 204,90 294,38" fill="none" stroke="#0D9488" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          {[
+            [26, 94, 'A'],
+            [114, 32, 'B'],
+            [204, 90, 'C'],
+            [294, 38, 'D'],
+          ].map(([x, y, ch]) => (
+            <g key={String(ch)}>
+              <circle cx={Number(x)} cy={Number(y)} r="5.5" fill="#EA580C" />
+              <text x={Number(x)} y={Number(y) < 60 ? Number(y) - 10 : Number(y) + 20} textAnchor="middle" fontSize="14" fontWeight="900" fill="#1E293B">
+                {ch}
+              </text>
+            </g>
+          ))}
+          <text x="64" y="54" fontSize="13" fontWeight="800" fill="#0F766E">{lbls[0]}</text>
+          <text x="164" y="52" fontSize="13" fontWeight="800" fill="#0F766E">{lbls[1]}</text>
+          <text x="256" y="76" fontSize="13" fontWeight="800" fill="#0F766E">{lbls[2]}</text>
+        </svg>
+      );
+    }
   }
 }

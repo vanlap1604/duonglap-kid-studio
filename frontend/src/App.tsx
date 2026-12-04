@@ -14,6 +14,7 @@ import {
   TopicDetailView,
   type PracticeLaunchOptions,
 } from './components/TopicDetailView';
+import { WorksheetView } from './components/WorksheetView';
 import { getGradeInfo } from './engine/curriculum';
 import {
   evaluateNewBadges,
@@ -51,6 +52,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [showProfiles, setShowProfiles] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<TopicDefinition | null>(null);
+  const [worksheetTopic, setWorksheetTopic] = useState<TopicDefinition | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveSessionConfig | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
 
@@ -386,6 +388,7 @@ export function App() {
         onChangeTab={(tab) => {
           sound.click();
           setSelectedTopic(null);
+          setWorksheetTopic(null);
           setActiveTab(tab);
         }}
         profile={activeProfile}
@@ -431,6 +434,15 @@ export function App() {
             onComplete={handleCompleteSession}
             onReplay={handleReplaySession}
           />
+        ) : worksheetTopic ? (
+          <WorksheetView
+            topic={worksheetTopic}
+            profile={activeProfile}
+            onBack={() => {
+              sound.click();
+              setWorksheetTopic(null);
+            }}
+          />
         ) : selectedTopic ? (
           <TopicDetailView
             topic={selectedTopic}
@@ -440,6 +452,10 @@ export function App() {
               setSelectedTopic(null);
             }}
             onStartPractice={handleLaunchPractice}
+            onOpenWorksheet={(topic) => {
+              sound.click();
+              setWorksheetTopic(topic);
+            }}
           />
         ) : activeTab === 'home' ? (
           <HomeView
@@ -449,6 +465,10 @@ export function App() {
             onSelectGrade={handleSelectGrade}
             onOpenTopicDetail={handleOpenTopicDetail}
             onQuickStartTopic={handleQuickStartTopic}
+            onOpenWorksheet={(topic) => {
+              sound.click();
+              setWorksheetTopic(topic);
+            }}
             onStartExam={handleStartExam}
             onStartWeakReview={handleStartWeakReview}
           />

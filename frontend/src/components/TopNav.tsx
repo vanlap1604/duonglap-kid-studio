@@ -57,7 +57,7 @@ export function TopNav({
   const goalMet = todayMin >= goalMin;
 
   return (
-    <header className="top-nav">
+    <header className="top-nav no-print">
       <div className="top-nav-inner">
         <button
           id="nav-brand"

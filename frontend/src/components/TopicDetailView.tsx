@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Lightbulb,
   Play,
+  Printer,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ interface TopicDetailViewProps {
   profile: StudentProfile;
   onBack: () => void;
   onStartPractice: (opts: PracticeLaunchOptions) => void;
+  onOpenWorksheet: (topic: TopicDefinition) => void;
 }
 
 export function TopicDetailView({
@@ -31,6 +33,7 @@ export function TopicDetailView({
   profile,
   onBack,
   onStartPractice,
+  onOpenWorksheet,
 }: TopicDetailViewProps) {
   const lesson = getLessonGuide(topic.id);
   const stat = profile.topicStats[topic.id];
@@ -190,15 +193,15 @@ export function TopicDetailView({
             <div className="setup-group">
               <label className="setup-label">2. Số lượng câu hỏi</label>
               <div className="setup-pill-row">
-                {[5, 10, 15].map((cnt) => (
+                {[5, 10, 15, 20].map((cnt) => (
                   <button
                     key={cnt}
                     type="button"
                     className={`btn btn-sm ${questionCount === cnt ? 'btn-primary' : 'btn-secondary'}`}
-                    style={{ flex: 1 }}
+                    style={{ flex: 1, padding: '8px 6px' }}
                     onClick={() => setQuestionCount(cnt)}
                   >
-                    {cnt} câu
+                    {cnt}
                   </button>
                 ))}
               </div>
@@ -241,6 +244,17 @@ export function TopicDetailView({
             >
               <Play size={18} fill="currentColor" />
               <span>Bắt đầu làm bài ({questionCount} câu)</span>
+            </button>
+
+            <button
+              id="btn-open-worksheet-detail"
+              type="button"
+              className="btn btn-amber"
+              style={{ width: '100%', marginTop: 10 }}
+              onClick={() => onOpenWorksheet(topic)}
+            >
+              <Printer size={17} />
+              <span>In phiếu 20 bài tập (Giấy A4)</span>
             </button>
           </div>
         </aside>

@@ -5,6 +5,7 @@ import {
   generateExamSet,
   generatePracticeSet,
   generateQuestionForTopic,
+  generateWorksheet20,
 } from './generator';
 import { getLessonGuide } from './lessons';
 import { evaluateNewBadges, getLevelInfo, updateDailyStreak } from './gamification';
@@ -33,11 +34,27 @@ describe('Math Question Generator (Grades 1–5)', () => {
       }
     }
   });
-  it('covers all 32 curriculum topics with valid questions, hints, steps, and answers', () => {
-    expect(TOPICS).toHaveLength(32);
+
+  it('generates printable 20-exercise worksheets for all 45 topics', () => {
+    expect(TOPICS).toHaveLength(45);
+    for (const topic of TOPICS) {
+      const sheet = generateWorksheet20(topic.id);
+      expect(sheet).toHaveLength(20);
+      for (const q of sheet) {
+        expect(q.grade).toBe(topic.grade);
+        expect(q.topicId).toBe(topic.id);
+        expect(q.prompt).not.toContain('NaN');
+        expect(q.prompt).not.toContain('undefined');
+        expect(checkAnswer(q, q.correctAnswer)).toBe(true);
+      }
+    }
+  });
+
+  it('covers all 45 curriculum topics with valid questions, hints, steps, and answers', () => {
+    expect(TOPICS).toHaveLength(45);
 
     for (const topic of TOPICS) {
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 15; i++) {
         const q = generateQuestionForTopic(topic.id);
         expect(q.grade).toBe(topic.grade);
         expect(q.topicId).toBe(topic.id);

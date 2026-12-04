@@ -1,4 +1,5 @@
 import type { TopicLessonGuide } from '../types/math';
+import { EXTRA_TOPIC_LESSONS } from './extraLessons';
 
 export const TOPIC_LESSONS: Record<string, TopicLessonGuide> = {
   // ======================== LỚP 1 (12 CHUYÊN ĐỀ CHI TIẾT) ========================
@@ -1323,6 +1324,7 @@ export const TOPIC_LESSONS: Record<string, TopicLessonGuide> = {
       'Đổi phút sang giờ: 30 phút = 0,5 giờ; 15 phút = 0,25 giờ; 45 phút = 0,75 giờ.',
     ],
   },
+  ...EXTRA_TOPIC_LESSONS,
 };
 
 export function getLessonGuide(topicId: string): TopicLessonGuide | undefined {

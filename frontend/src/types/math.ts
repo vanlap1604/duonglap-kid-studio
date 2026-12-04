@@ -101,11 +101,38 @@ export type VisualAid =
   | {
       type: 'number_cards';
       numbers: number[];
+    }
+  | {
+      type: 'bar_chart_stats';
+      title: string;
+      unit: string;
+      items: { label: string; value: number; color: string }[];
+    }
+  | {
+      type: 'vn_money';
+      bills: number[];
+    }
+  | {
+      type: 'angle_diagram';
+      kind: 'acute' | 'right' | 'obtuse' | 'straight';
+    }
+  | {
+      type: 'quad_shape';
+      shape: 'parallelogram' | 'rhombus';
+      labels: Record<string, string>;
+    }
+  | {
+      type: 'solid_3d';
+      shape: 'cylinder' | 'sphere' | 'polyline';
+      labels?: string[];
     };
+
+export type TopicCategory = 'Số học' | 'Hình học' | 'Đại lượng' | 'Giải toán' | 'Thống kê';
 
 export interface TopicDefinition {
   id: string;
   grade: GradeLevel;
+  category: TopicCategory;
   title: string;
   shortTitle: string;
   description: string;
