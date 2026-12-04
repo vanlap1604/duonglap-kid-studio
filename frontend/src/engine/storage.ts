@@ -23,6 +23,7 @@ export function createDefaultProfile(
     perfectSessions: 0,
     examsCompleted: 0,
     topicStats: {},
+    completedLectures: [],
     unlockedBadges: [],
     sessions: [],
   };
@@ -63,6 +64,7 @@ function normalizeProfile(raw: Partial<StudentProfile>): StudentProfile {
     ...raw,
     sessions,
     studyDates: Array.isArray(raw.studyDates) ? raw.studyDates : [],
+    completedLectures: Array.isArray(raw.completedLectures) ? raw.completedLectures : [],
     unlockedBadges: Array.isArray(raw.unlockedBadges) ? raw.unlockedBadges : [],
     topicStats: raw.topicStats && typeof raw.topicStats === 'object' ? raw.topicStats : {},
     studyTimeByDate,

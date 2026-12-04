@@ -227,6 +227,7 @@ export interface StudentProfile {
   perfectSessions: number;
   examsCompleted: number;
   topicStats: Record<string, TopicStats>;
+  completedLectures: string[];
   unlockedBadges: string[];
   sessions: StudySessionRecord[];
 }

@@ -8,10 +8,10 @@ import {
   Clock,
   Divide,
   Gauge,
+  GraduationCap,
   Grid2x2,
   Percent,
   PieChart,
-  Play,
   Printer,
   Ruler,
   Scale,
@@ -32,7 +32,7 @@ interface HomeViewProps {
   selectedGrade: GradeLevel;
   onSelectGrade: (grade: GradeLevel) => void;
   onOpenTopicDetail: (topic: TopicDefinition) => void;
-  onQuickStartTopic: (topic: TopicDefinition) => void;
+  onStartLecture: (topic: TopicDefinition) => void;
   onOpenWorksheet: (topic: TopicDefinition) => void;
   onStartExam: (grade: GradeLevel) => void;
   onStartWeakReview: (topicIds: string[]) => void;
@@ -84,7 +84,7 @@ export function HomeView({
   selectedGrade,
   onSelectGrade,
   onOpenTopicDetail,
-  onQuickStartTopic,
+  onStartLecture,
   onOpenWorksheet,
   onStartExam,
   onStartWeakReview,
@@ -299,13 +299,22 @@ export function HomeView({
                   </div>
                   <div className="topic-btn-row">
                     <button
+                      id={`btn-home-lecture-${topic.id}`}
+                      className="btn btn-secondary btn-sm"
+                      title="Mở bài giảng tương tác 5 trang"
+                      onClick={() => onStartLecture(topic)}
+                    >
+                      <GraduationCap size={15} />
+                      <span>Bài giảng</span>
+                    </button>
+                    <button
                       id={`btn-topic-${topic.id}`}
                       className="btn btn-primary btn-sm"
                       style={{ flex: 1 }}
                       onClick={() => onOpenTopicDetail(topic)}
                     >
                       <BookOpen size={15} />
-                      <span>Học & Luyện tập</span>
+                      <span>Luyện tập</span>
                     </button>
                     <button
                       id={`btn-print-${topic.id}`}
@@ -314,15 +323,7 @@ export function HomeView({
                       onClick={() => onOpenWorksheet(topic)}
                     >
                       <Printer size={15} />
-                      <span>In 20 bài</span>
-                    </button>
-                    <button
-                      id={`btn-quick-${topic.id}`}
-                      className="btn btn-secondary btn-sm"
-                      title="Vào làm nhanh 10 câu ngay"
-                      onClick={() => onQuickStartTopic(topic)}
-                    >
-                      <Play size={14} fill="currentColor" />
+                      <span>In 20</span>
                     </button>
                   </div>
                 </div>

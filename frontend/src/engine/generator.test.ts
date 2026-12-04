@@ -7,12 +7,13 @@ import {
   generateQuestionForTopic,
   generateWorksheet20,
 } from './generator';
+import { LECTURE_EXTRAS } from './lectureExtras';
 import { getLessonGuide } from './lessons';
 import { evaluateNewBadges, getLevelInfo, updateDailyStreak } from './gamification';
 import { createDefaultProfile } from './storage';
 
-describe('Detailed Lesson Guides (Grades 1–5)', () => {
-  it('provides complete lesson guide with objectives, formulas, 2 worked examples, and tips for every topic', () => {
+describe('Detailed Lesson Guides & Interactive Lectures (Grades 1–5)', () => {
+  it('provides complete lesson guide and interactive lecture extras for all 45 topics', () => {
     for (const topic of TOPICS) {
       const lesson = getLessonGuide(topic.id);
       expect(lesson).toBeDefined();
@@ -20,6 +21,12 @@ describe('Detailed Lesson Guides (Grades 1–5)', () => {
       expect(lesson!.keyPoints.length).toBeGreaterThanOrEqual(1);
       expect(lesson!.examples.length).toBeGreaterThanOrEqual(2);
       expect(lesson!.tips.length).toBeGreaterThanOrEqual(1);
+
+      const extra = LECTURE_EXTRAS[topic.id];
+      expect(extra).toBeDefined();
+      expect(extra.introStory.length).toBeGreaterThan(15);
+      expect(extra.visualAid).toBeDefined();
+      expect(extra.commonMistake.length).toBeGreaterThan(10);
     }
   });
 });

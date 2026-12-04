@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  GraduationCap,
   Lightbulb,
   Play,
   Printer,
@@ -25,6 +26,7 @@ interface TopicDetailViewProps {
   profile: StudentProfile;
   onBack: () => void;
   onStartPractice: (opts: PracticeLaunchOptions) => void;
+  onStartLecture: (topic: TopicDefinition) => void;
   onOpenWorksheet: (topic: TopicDefinition) => void;
 }
 
@@ -33,6 +35,7 @@ export function TopicDetailView({
   profile,
   onBack,
   onStartPractice,
+  onStartLecture,
   onOpenWorksheet,
 }: TopicDetailViewProps) {
   const lesson = getLessonGuide(topic.id);
@@ -244,6 +247,17 @@ export function TopicDetailView({
             >
               <Play size={18} fill="currentColor" />
               <span>Bắt đầu làm bài ({questionCount} câu)</span>
+            </button>
+
+            <button
+              id="btn-open-lecture-detail"
+              type="button"
+              className="btn btn-primary"
+              style={{ width: '100%', marginTop: 10 }}
+              onClick={() => onStartLecture(topic)}
+            >
+              <GraduationCap size={17} />
+              <span>Nghe bài giảng tương tác (5 trang)</span>
             </button>
 
             <button

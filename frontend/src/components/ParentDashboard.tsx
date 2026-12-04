@@ -448,12 +448,12 @@ export function ParentDashboard({
           </span>
         </div>
         <div className="card kpi-card">
-          <span className="kpi-label">Sao thưởng & Huy hiệu</span>
+          <span className="kpi-label">Sao thưởng, Bài giảng & Huy hiệu</span>
           <span className="kpi-val" style={{ color: 'var(--amber-600)' }}>
             {profile.stars} ★
           </span>
           <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-            Đã đạt {profile.unlockedBadges.length}/12 huy hiệu
+            Đã học {profile.completedLectures.length}/{TOPICS.length} bài giảng • {profile.unlockedBadges.length}/12 huy hiệu
           </span>
         </div>
       </div>

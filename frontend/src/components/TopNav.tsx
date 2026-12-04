@@ -2,6 +2,7 @@ import {
   BookOpen,
   Clock,
   Flame,
+  GraduationCap,
   Maximize2,
   Minimize2,
   Minus,
@@ -17,7 +18,7 @@ import {
 import type { StudentProfile } from '../types/math';
 import { AnimalAvatar } from './Avatars';
 
-export type MainTab = 'home' | 'rewards' | 'parent';
+export type MainTab = 'home' | 'lectures' | 'rewards' | 'parent';
 
 interface TopNavProps {
   activeTab: MainTab;
@@ -90,6 +91,15 @@ export function TopNav({
           >
             <BookOpen size={16} />
             <span>Học tập</span>
+          </button>
+          <button
+            id="tab-lectures"
+            className={`nav-tab ${activeTab === 'lectures' ? 'active' : ''}`}
+            onClick={() => onChangeTab('lectures')}
+            disabled={disabledNav}
+          >
+            <GraduationCap size={16} />
+            <span>Bài giảng</span>
           </button>
           <button
             id="tab-rewards"

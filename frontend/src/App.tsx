@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AvatarId } from './components/Avatars';
 import { HomeView } from './components/HomeView';
+import { LectureLibraryView } from './components/LectureLibraryView';
+import { LecturePlayerView } from './components/LecturePlayerView';
 import { ParentDashboard } from './components/ParentDashboard';
 import {
   PracticeView,
@@ -52,6 +54,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [showProfiles, setShowProfiles] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<TopicDefinition | null>(null);
+  const [lectureTopic, setLectureTopic] = useState<TopicDefinition | null>(null);
   const [worksheetTopic, setWorksheetTopic] = useState<TopicDefinition | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveSessionConfig | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
@@ -91,7 +94,7 @@ export function App() {
     return state.profiles.find((p) => p.id === state.activeProfileId) ?? state.profiles[0];
   }, [state.profiles, state.activeProfileId]);
 
-  const isActivelyStudying = Boolean(activeSession || selectedTopic);
+  const isActivelyStudying = Boolean(activeSession || selectedTopic || lectureTopic);
 
   function flushStudySeconds() {
     const secToAdd = liveUnsavedRef.current;
@@ -115,7 +118,7 @@ export function App() {
     }));
   }
 
-  // Track active study time every second while viewing a detailed lesson or practicing
+  // Track active study time every second while viewing a detailed lesson, lecture, or practicing
   useEffect(() => {
     if (!isActivelyStudying) {
       flushStudySeconds();
@@ -142,6 +145,28 @@ export function App() {
       ...prev,
       profiles: prev.profiles.map((p) => (p.id === activeProfile.id ? updater(p) : p)),
     }));
+  }
+
+  function handleCompleteLecture(topicId: string) {
+    flushStudySeconds();
+    updateActiveProfile((prof) => {
+      const alreadyDone = prof.completedLectures.includes(topicId);
+      const streakUpdate = updateDailyStreak(prof);
+      const updated: StudentProfile = {
+        ...prof,
+        completedLectures: alreadyDone
+          ? prof.completedLectures
+          : [...prof.completedLectures, topicId],
+        stars: prof.stars + (alreadyDone ? 0 : 5),
+        xp: prof.xp + (alreadyDone ? 0 : 15),
+        ...streakUpdate,
+      };
+      const unlocked = evaluateNewBadges(updated);
+      if (unlocked.length > 0) {
+        updated.unlockedBadges = [...updated.unlockedBadges, ...unlocked];
+      }
+      return updated;
+    });
   }
 
   function handleSelectGrade(grade: GradeLevel) {
@@ -388,6 +413,7 @@ export function App() {
         onChangeTab={(tab) => {
           sound.click();
           setSelectedTopic(null);
+          setLectureTopic(null);
           setWorksheetTopic(null);
           setActiveTab(tab);
         }}
@@ -443,6 +469,26 @@ export function App() {
               setWorksheetTopic(null);
             }}
           />
+        ) : lectureTopic ? (
+          <LecturePlayerView
+            key={lectureTopic.id}
+            topic={lectureTopic}
+            alreadyCompleted={activeProfile.completedLectures.includes(lectureTopic.id)}
+            onBack={() => {
+              sound.click();
+              flushStudySeconds();
+              setLectureTopic(null);
+            }}
+            onCompleteLecture={handleCompleteLecture}
+            onStartPractice={(topic) => {
+              setLectureTopic(null);
+              handleQuickStartTopic(topic);
+            }}
+            onOpenWorksheet={(topic) => {
+              sound.click();
+              setWorksheetTopic(topic);
+            }}
+          />
         ) : selectedTopic ? (
           <TopicDetailView
             topic={selectedTopic}
@@ -452,6 +498,10 @@ export function App() {
               setSelectedTopic(null);
             }}
             onStartPractice={handleLaunchPractice}
+            onStartLecture={(topic) => {
+              sound.click();
+              setLectureTopic(topic);
+            }}
             onOpenWorksheet={(topic) => {
               sound.click();
               setWorksheetTopic(topic);
@@ -464,13 +514,30 @@ export function App() {
             selectedGrade={activeProfile.grade}
             onSelectGrade={handleSelectGrade}
             onOpenTopicDetail={handleOpenTopicDetail}
-            onQuickStartTopic={handleQuickStartTopic}
+            onStartLecture={(topic) => {
+              sound.click();
+              setLectureTopic(topic);
+            }}
             onOpenWorksheet={(topic) => {
               sound.click();
               setWorksheetTopic(topic);
             }}
             onStartExam={handleStartExam}
             onStartWeakReview={handleStartWeakReview}
+          />
+        ) : activeTab === 'lectures' ? (
+          <LectureLibraryView
+            profile={activeProfile}
+            selectedGrade={activeProfile.grade}
+            onSelectGrade={handleSelectGrade}
+            onStartLecture={(topic) => {
+              sound.click();
+              setLectureTopic(topic);
+            }}
+            onOpenWorksheet={(topic) => {
+              sound.click();
+              setWorksheetTopic(topic);
+            }}
           />
         ) : activeTab === 'rewards' ? (
           <RewardsView
