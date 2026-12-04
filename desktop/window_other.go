@@ -1,0 +1,18 @@
+//go:build !windows
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+)
+
+func openDesktopWindow(url string) {
+	fmt.Printf("DuongLap Kid Studio đang chạy tại: %s\n", url)
+	fmt.Println("Nhấn Ctrl+C để thoát.")
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+	<-sig
+}

@@ -1,0 +1,54 @@
+name: Build Portable Windows EXE
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: desktop/go.sum
+
+      - name: Test and build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Embed frontend and compile portable Windows .exe
+        shell: pwsh
+        run: |
+          if (Test-Path desktop/dist) { Remove-Item -Recurse -Force desktop/dist }
+          Copy-Item -Recurse frontend/dist desktop/dist
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Push-Location desktop
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags="-H windowsgui -s -w" -o ../dist/DuongLap-ToanTieuHoc.exe .
+          Pop-Location
+
+      - name: Upload Portable EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DuongLap-ToanTieuHoc-Windows-x64
+          path: dist/DuongLap-ToanTieuHoc.exe

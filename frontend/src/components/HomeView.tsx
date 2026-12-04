@@ -1,0 +1,251 @@
+import type { CSSProperties } from 'react';
+import {
+  AlertCircle,
+  BookOpen,
+  Box,
+  Calculator,
+  Clock,
+  Divide,
+  Gauge,
+  Grid2x2,
+  Percent,
+  PieChart,
+  Play,
+  Ruler,
+  Scale,
+  Search,
+  Sparkles,
+  Square,
+  Timer,
+  Triangle,
+  BarChart3,
+} from 'lucide-react';
+import { GRADES, getGradeInfo, getTopicsByGrade } from '../engine/curriculum';
+import { getLevelInfo } from '../engine/gamification';
+import type { GradeLevel, StudentProfile, TopicDefinition } from '../types/math';
+import { MascotOwl } from './Avatars';
+
+interface HomeViewProps {
+  profile: StudentProfile;
+  selectedGrade: GradeLevel;
+  onSelectGrade: (grade: GradeLevel) => void;
+  onStartTopic: (topic: TopicDefinition) => void;
+  onStartExam: (grade: GradeLevel) => void;
+  onStartWeakReview: (topicIds: string[]) => void;
+}
+
+function TopicIcon({ name }: { name: string }) {
+  const props = { size: 24, strokeWidth: 2.2 };
+  switch (name) {
+    case 'scale':
+      return <Scale {...props} />;
+    case 'clock':
+      return <Clock {...props} />;
+    case 'calculator':
+      return <Calculator {...props} />;
+    case 'search':
+      return <Search {...props} />;
+    case 'grid':
+      return <Grid2x2 {...props} />;
+    case 'ruler':
+      return <Ruler {...props} />;
+    case 'book':
+      return <BookOpen {...props} />;
+    case 'square':
+      return <Square {...props} />;
+    case 'sparkles':
+      return <Sparkles {...props} />;
+    case 'bar-chart':
+      return <BarChart3 {...props} />;
+    case 'pie':
+      return <PieChart {...props} />;
+    case 'divide':
+      return <Divide {...props} />;
+    case 'percent':
+      return <Percent {...props} />;
+    case 'triangle':
+      return <Triangle {...props} />;
+    case 'box':
+      return <Box {...props} />;
+    case 'gauge':
+      return <Gauge {...props} />;
+    default:
+      return <Calculator {...props} />;
+  }
+}
+
+export function HomeView({
+  profile,
+  selectedGrade,
+  onSelectGrade,
+  onStartTopic,
+  onStartExam,
+  onStartWeakReview,
+}: HomeViewProps) {
+  const level = getLevelInfo(profile.xp);
+  const gradeInfo = getGradeInfo(selectedGrade);
+  const topics = getTopicsByGrade(selectedGrade);
+
+  // Detect weak topics in currently selected grade (attempted >= 3 and accuracy < 75%)
+  const weakTopics = topics.filter((t) => {
+    const st = profile.topicStats[t.id];
+    return st && st.attempted >= 3 && st.correct / st.attempted < 0.75;
+  });
+
+  return (
+    <div>
+      {/* Hero Banner */}
+      <section className="hero-grid">
+        <div className="card hero-welcome">
+          <MascotOwl mood="happy" size={86} />
+          <div style={{ flex: 1 }}>
+            <h1>Chào {profile.name}! Hôm nay con muốn học gì?</h1>
+            <p>
+              Danh hiệu: <strong>Cấp {level.level} — {level.title}</strong> • Chọn một chủ đề bên dưới để chinh phục sao vàng nhé!
+            </p>
+            <div className="level-bar-wrap">
+              <div className="level-bar-meta">
+                <span>Kinh nghiệm: {profile.xp} XP</span>
+                <span>Mục tiêu cấp tiếp theo: {level.nextXp} XP</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: `${level.progressPercent}%` }} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="card exam-cta-card">
+          <div>
+            <h2>Thi thử tính giờ — {gradeInfo.title}</h2>
+            <p>
+              Tổng hợp <strong>{gradeInfo.examQuestions} câu hỏi</strong> đa dạng từ tất cả các chủ đề {gradeInfo.title} trong{' '}
+              <strong>{gradeInfo.examMinutes} phút</strong>. Hoàn thành để nhận thưởng sao đôi!
+            </p>
+          </div>
+          <button
+            id="btn-start-exam"
+            className="btn btn-coral btn-lg"
+            onClick={() => onStartExam(selectedGrade)}
+          >
+            <Timer size={20} />
+            <span>Bắt đầu thi thử {gradeInfo.title}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Weak Topics Gentle Reminder */}
+      {weakTopics.length > 0 && (
+        <div className="weak-alert-banner">
+          <div className="weak-alert-text">
+            <AlertCircle size={22} color="#D97706" />
+            <span>
+              Cú Mèo gợi ý ôn lại {weakTopics.length} chủ đề cần củng cố:{' '}
+              <strong>{weakTopics.map((t) => t.shortTitle).join(', ')}</strong>
+            </span>
+          </div>
+          <button
+            id="btn-start-weak-review"
+            className="btn btn-amber btn-sm"
+            onClick={() => onStartWeakReview(weakTopics.map((t) => t.id))}
+          >
+            Ôn tập ngay (10 câu)
+          </button>
+        </div>
+      )}
+
+      {/* Grade Selector */}
+      <section aria-label="Chọn khối lớp">
+        <div className="section-header">
+          <div>
+            <h2 className="section-title">Chương trình Toán Tiểu học</h2>
+            <p className="section-sub">{gradeInfo.subtitle}</p>
+          </div>
+        </div>
+
+        <div className="grade-selector" role="tablist" aria-label="Khối lớp">
+          {GRADES.map((g) => (
+            <button
+              key={g.grade}
+              id={`grade-tab-${g.grade}`}
+              role="tab"
+              aria-selected={selectedGrade === g.grade}
+              className={`grade-tab ${selectedGrade === g.grade ? 'active' : ''}`}
+              style={{ '--grade-color': g.color } as CSSProperties}
+              onClick={() => onSelectGrade(g.grade)}
+            >
+              <span className="grade-tab-title">{g.title}</span>
+              <span className="grade-tab-age">{g.ageRange}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Topics Grid */}
+      <section aria-label={`Danh sách chủ đề ${gradeInfo.title}`}>
+        <div className="topic-grid">
+          {topics.map((topic) => {
+            const stat = profile.topicStats[topic.id];
+            const attempted = stat?.attempted ?? 0;
+            const accuracy = attempted > 0 ? Math.round((stat.correct / attempted) * 100) : 0;
+
+            let statusClass = 'fresh';
+            let statusText = 'Chưa học';
+            if (attempted > 0) {
+              if (attempted >= 8 && accuracy >= 85) {
+                statusClass = 'mastered';
+                statusText = `Thành thạo (${accuracy}%)`;
+              } else if (accuracy < 70) {
+                statusClass = 'weak';
+                statusText = `Cần ôn thêm (${accuracy}%)`;
+              } else {
+                statusClass = 'learning';
+                statusText = `Đang luyện (${accuracy}%)`;
+              }
+            }
+
+            return (
+              <article key={topic.id} className="card topic-card">
+                <div>
+                  <div className="topic-card-top">
+                    <div className={`topic-icon-box accent-${topic.accent}`}>
+                      <TopicIcon name={topic.icon} />
+                    </div>
+                    <div>
+                      <h3>{topic.title}</h3>
+                      <p>{topic.description}</p>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: 12 }}>
+                    <span className="topic-formula-chip">{topic.sampleFormula}</span>
+                  </div>
+                </div>
+
+                <div className="topic-card-footer">
+                  <div className="topic-mastery-row">
+                    <span>{attempted > 0 ? `Đã làm ${attempted} câu` : '10 câu tự động sinh mới'}</span>
+                    <span className={`badge-pill ${statusClass}`}>{statusText}</span>
+                  </div>
+                  <div className="progress-track" style={{ height: 8 }}>
+                    <div
+                      className={`progress-fill ${statusClass === 'mastered' ? 'emerald' : statusClass === 'weak' ? 'amber' : ''}`}
+                      style={{ width: `${attempted === 0 ? 0 : Math.max(10, accuracy)}%` }}
+                    />
+                  </div>
+                  <button
+                    id={`btn-topic-${topic.id}`}
+                    className="btn btn-primary"
+                    onClick={() => onStartTopic(topic)}
+                  >
+                    <Play size={17} fill="currentColor" />
+                    <span>Luyện tập ngay</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
