@@ -67,14 +67,7 @@ export function TopNav({
           title="Về trang chủ"
         >
           <div className="brand-logo" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 64 64">
-              <circle cx="32" cy="34" r="22" fill="#FEF3C7" />
-              <circle cx="24" cy="31" r="6" fill="#FFF" stroke="#0F766E" strokeWidth="2.5" />
-              <circle cx="40" cy="31" r="6" fill="#FFF" stroke="#0F766E" strokeWidth="2.5" />
-              <circle cx="24.5" cy="31" r="2.8" fill="#1E293B" />
-              <circle cx="39.5" cy="31" r="2.8" fill="#1E293B" />
-              <polygon points="32,36 28,42 36,42" fill="#F97316" />
-            </svg>
+            <img src="/app-icon.png" alt="" width={36} height={36} className="brand-logo-img" />
           </div>
           <div>
             <div className="brand-title">DuongLap Kid</div>

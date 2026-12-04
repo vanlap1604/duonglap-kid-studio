@@ -10,6 +10,7 @@ import {
 import { LECTURE_EXTRAS } from './lectureExtras';
 import { getLessonGuide } from './lessons';
 import { evaluateNewBadges, getLevelInfo, updateDailyStreak } from './gamification';
+import { formatVietnameseMathForSpeech } from './speech';
 import { createDefaultProfile } from './storage';
 
 describe('Detailed Lesson Guides & Interactive Lectures (Grades 1–5)', () => {
@@ -175,5 +176,17 @@ describe('Gamification Engine', () => {
     expect(badges).toContain('combo_5');
     expect(badges).toContain('perfect_1');
     expect(badges).toContain('stars_50');
+  });
+
+  it('normalizes math expressions and Vietnamese units cleanly for Northern Vietnamese speech', () => {
+    const spoken = formatVietnameseMathForSpeech(
+      '✅ Tính: 12 + 5 = 17, 3/4 < 1, diện tích 24 cm² và vận tốc 40 km/giờ (3,5%).',
+    );
+    expect(spoken).toContain('12 cộng 5 bằng 17');
+    expect(spoken).toContain('3 phần 4 bé hơn 1');
+    expect(spoken).toContain('24 xăng-ti-mét vuông');
+    expect(spoken).toContain('40 ki-lô-mét trên giờ');
+    expect(spoken).toContain('3 phẩy 5 phần trăm');
+    expect(spoken).not.toContain('✅');
   });
 });

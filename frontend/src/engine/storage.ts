@@ -106,7 +106,8 @@ export interface StorageRuntimeInfo {
   isDesktopExe: boolean;
   hasWindowControls: boolean;
   maximized: boolean;
-  dataPath?: string;
+  storageMode?: 'internal' | 'browser';
+  hasTTS?: boolean;
 }
 
 export async function detectRuntime(): Promise<StorageRuntimeInfo> {
@@ -116,7 +117,8 @@ export async function detectRuntime(): Promise<StorageRuntimeInfo> {
       const json = (await res.json()) as {
         ok?: boolean;
         mode?: string;
-        dataPath?: string;
+        storageMode?: string;
+        hasTTS?: boolean;
         hasWindowControls?: boolean;
         maximized?: boolean;
       };
@@ -125,14 +127,21 @@ export async function detectRuntime(): Promise<StorageRuntimeInfo> {
           isDesktopExe: true,
           hasWindowControls: Boolean(json.hasWindowControls),
           maximized: Boolean(json.maximized),
-          dataPath: json.dataPath,
+          storageMode: 'internal',
+          hasTTS: Boolean(json.hasTTS),
         };
       }
     }
   } catch {
     // Running as static web or Vite dev server
   }
-  return { isDesktopExe: false, hasWindowControls: false, maximized: false };
+  return {
+    isDesktopExe: false,
+    hasWindowControls: false,
+    maximized: false,
+    storageMode: 'browser',
+    hasTTS: false,
+  };
 }
 
 export async function desktopMinimize(): Promise<boolean> {
@@ -167,7 +176,7 @@ export async function desktopClose(): Promise<boolean> {
 }
 
 export async function loadAppState(): Promise<AppState> {
-  // 1. Try portable desktop JSON API first
+  // 1. Try internal desktop storage API first
   try {
     const res = await fetch('/api/state', { cache: 'no-store' });
     if (res.ok) {
@@ -186,7 +195,7 @@ export async function loadAppState(): Promise<AppState> {
     // fallback to localStorage
   }
 
-  // 2. Fallback to browser localStorage
+  // 2. Fallback to browser/WebView2 internal localStorage
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
@@ -218,13 +227,35 @@ export function saveAppState(state: AppState): void {
       window.clearTimeout(pendingTimer);
     }
     pendingTimer = window.setTimeout(() => {
+      pendingTimer = null;
       void fetch('/api/state', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: serialized,
+        keepalive: true,
       }).catch(() => {
         // Not running in desktop Go host
       });
-    }, 150);
+    }, 60);
   }
+}
+
+export async function resetAllAppState(): Promise<AppState> {
+  if (typeof window !== 'undefined' && pendingTimer !== null) {
+    window.clearTimeout(pendingTimer);
+    pendingTimer = null;
+  }
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    await fetch('/api/state', { method: 'DELETE', cache: 'no-store' });
+  } catch {
+    // Not running in desktop Go host
+  }
+  const fresh = createInitialState();
+  saveAppState(fresh);
+  return fresh;
 }

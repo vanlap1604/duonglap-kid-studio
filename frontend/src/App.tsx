@@ -37,6 +37,7 @@ import {
   desktopToggleMaximize,
   detectRuntime,
   loadAppState,
+  resetAllAppState,
   saveAppState,
   type StorageRuntimeInfo,
 } from './engine/storage';
@@ -573,7 +574,18 @@ export function App() {
                 studyReminderEnabled: p.studyReminderEnabled,
               }))
             }
-            onImportState={(imported) => setState(imported)}
+            onResetEntireApp={async () => {
+              sound.click();
+              const fresh = await resetAllAppState();
+              setActiveSession(null);
+              setSelectedTopic(null);
+              setLectureTopic(null);
+              setWorksheetTopic(null);
+              setShowProfiles(false);
+              liveUnsavedRef.current = 0;
+              setLiveUnsavedSec(0);
+              setState(fresh);
+            }}
           />
         )}
       </main>

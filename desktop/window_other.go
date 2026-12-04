@@ -9,7 +9,7 @@ import (
 	"syscall"
 )
 
-func openDesktopWindow(url string) {
+func openDesktopWindow(url string, _ string) {
 	fmt.Printf("DuongLap Kid Studio đang chạy tại: %s\n", url)
 	fmt.Println("Nhấn Ctrl+C để thoát.")
 	sig := make(chan os.Signal, 1)

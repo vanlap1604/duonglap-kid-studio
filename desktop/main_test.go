@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 type fakeWindowCtrl struct {
@@ -26,18 +27,19 @@ func (f *fakeWindowCtrl) Close()            { f.closed++ }
 
 func TestDesktopLocalServerAndPersistence(t *testing.T) {
 	tmpDir := t.TempDir()
-	dataPath := filepath.Join(tmpDir, "test-math-data.json")
+	dataPath := filepath.Join(tmpDir, "app-state.dat")
+	ttsCacheDir := filepath.Join(tmpDir, "tts-cache")
 	ctrl := &fakeWindowCtrl{}
 	setWindowController(ctrl)
 	defer setWindowController(nil)
 
-	url, srv, err := startLocalServer(dataPath)
+	url, srv, err := startLocalServer(dataPath, ttsCacheDir)
 	if err != nil {
 		t.Fatalf("startLocalServer failed: %v", err)
 	}
 	defer srv.Close()
 
-	// 1. Health endpoint reports window controls
+	// 1. Health endpoint reports internal storage, TTS, and window controls
 	resp, err := http.Get(url + "/api/health")
 	if err != nil {
 		t.Fatalf("GET /api/health failed: %v", err)
@@ -50,7 +52,7 @@ func TestDesktopLocalServerAndPersistence(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&health); err != nil {
 		t.Fatalf("decode /api/health failed: %v", err)
 	}
-	if health["mode"] != "desktop" || health["hasWindowControls"] != true {
+	if health["mode"] != "desktop" || health["hasWindowControls"] != true || health["storageMode"] != "internal" || health["hasTTS"] != true {
 		t.Fatalf("unexpected health payload: %+v", health)
 	}
 
@@ -96,7 +98,7 @@ func TestDesktopLocalServerAndPersistence(t *testing.T) {
 	}
 
 	// 4. PUT valid state and read back
-	payload := `{"version":1,"activeProfileId":"kid_1","soundEnabled":true,"parentGateEnabled":true,"profiles":[{"id":"kid_1","name":"Bé Na"}]}`
+	payload := `{"version":2,"activeProfileId":"kid_1","soundEnabled":true,"parentGateEnabled":true,"profiles":[{"id":"kid_1","name":"Bé Na"}]}`
 	req, _ := http.NewRequest(http.MethodPut, url+"/api/state", bytes.NewBufferString(payload))
 	req.Header.Set("Content-Type", "application/json")
 	putResp, err := http.DefaultClient.Do(req)
@@ -118,7 +120,25 @@ func TestDesktopLocalServerAndPersistence(t *testing.T) {
 		t.Fatalf("state mismatch: got %s, want %s", string(body3), payload)
 	}
 
-	// 5. Embedded index.html served on /
+	// 5. DELETE /api/state resets internal storage cleanly
+	delReq, _ := http.NewRequest(http.MethodDelete, url+"/api/state", nil)
+	delResp, err := http.DefaultClient.Do(delReq)
+	if err != nil || delResp.StatusCode != http.StatusOK {
+		t.Fatalf("DELETE /api/state failed: %v", err)
+	}
+	delResp.Body.Close()
+
+	resp4, err := http.Get(url + "/api/state")
+	if err != nil {
+		t.Fatalf("GET /api/state after DELETE failed: %v", err)
+	}
+	body4, _ := io.ReadAll(resp4.Body)
+	resp4.Body.Close()
+	if strings.TrimSpace(string(body4)) != "null" {
+		t.Fatalf("expected null after DELETE /api/state, got %q", string(body4))
+	}
+
+	// 6. Embedded index.html served on /
 	idxResp, err := http.Get(url + "/")
 	if err != nil {
 		t.Fatalf("GET / failed: %v", err)
@@ -127,5 +147,25 @@ func TestDesktopLocalServerAndPersistence(t *testing.T) {
 	idxResp.Body.Close()
 	if idxResp.StatusCode != http.StatusOK || !strings.Contains(string(idxBody), "DuongLap Kid Studio") {
 		t.Fatalf("expected embedded index.html with title, got status %d", idxResp.StatusCode)
+	}
+}
+
+func TestVietnameseTTSChunking(t *testing.T) {
+	sample := "Xin chào các con học sinh yêu quý! Hôm nay cô giáo sẽ hướng dẫn các con học phép cộng không nhớ trong phạm vi 100. Khi đặt tính, chúng mình nhớ viết hàng đơn vị thẳng cột hàng đơn vị, hàng chục thẳng cột hàng chục nhé. Sau đó thực hiện cộng lần lượt từ phải sang trái để đạt kết quả chính xác nhất."
+	chunks := splitVietnameseChunks(sample, 120)
+	if len(chunks) < 2 {
+		t.Fatalf("expected multiple chunks, got %d", len(chunks))
+	}
+	for i, c := range chunks {
+		if utf8.RuneCountInString(c) > 120 {
+			t.Fatalf("chunk %d exceeded max runes: %d (%q)", i, utf8.RuneCountInString(c), c)
+		}
+	}
+
+	// Verify ID3v2 header stripping
+	fakeID3 := append([]byte{'I', 'D', '3', 3, 0, 0, 0, 0, 0, 5}, []byte{1, 2, 3, 4, 5, 0xFF, 0xFB}...)
+	stripped := stripLeadingID3v2(fakeID3)
+	if len(stripped) != 2 || stripped[0] != 0xFF || stripped[1] != 0xFB {
+		t.Fatalf("stripLeadingID3v2 failed: got %x", stripped)
 	}
 }

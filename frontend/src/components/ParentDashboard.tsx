@@ -1,18 +1,17 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
   Check,
   ChevronDown,
   ChevronUp,
   Clock,
-  Download,
   HardDrive,
   Lock,
   Play,
   RotateCcw,
   Save,
   ShieldCheck,
-  Upload,
+  Trash2,
   UserCog,
 } from 'lucide-react';
 import { GRADES, TOPICS, getTopicsByGrade } from '../engine/curriculum';
@@ -37,7 +36,7 @@ interface ParentDashboardProps {
   onStartWeakReview: (topicIds: string[]) => void;
   onToggleParentGate: () => void;
   onResetProfileProgress: () => void;
-  onImportState: (imported: AppState) => void;
+  onResetEntireApp: () => Promise<void>;
 }
 
 const WEEKDAY_VN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -61,7 +60,7 @@ export function ParentDashboard({
   onStartWeakReview,
   onToggleParentGate,
   onResetProfileProgress,
-  onImportState,
+  onResetEntireApp,
 }: ParentDashboardProps) {
   const [gateChallenge] = useState(() => {
     const a = Math.floor(Math.random() * 5) + 6;
@@ -87,8 +86,9 @@ export function ParentDashboard({
   const [gradeFilter, setGradeFilter] = useState<GradeLevel>(profile.grade);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [importMsg, setImportMsg] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [confirmFullReset, setConfirmFullReset] = useState(false);
+  const [resettingApp, setResettingApp] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   if (!unlocked) {
     return (
@@ -193,34 +193,17 @@ export function ParentDashboard({
     window.setTimeout(() => setSavedNotice(false), 2200);
   }
 
-  function handleExport() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `duonglap-math-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result)) as AppState;
-        if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
-          onImportState(parsed);
-          setImportMsg('Đã khôi phục dữ liệu học tập thành công!');
-        } else {
-          setImportMsg('Tệp sao lưu không đúng định dạng.');
-        }
-      } catch {
-        setImportMsg('Không thể đọc tệp JSON.');
-      }
-    };
-    reader.readAsText(file);
+  async function handleConfirmFullAppReset() {
+    setResettingApp(true);
+    try {
+      await onResetEntireApp();
+      setConfirmFullReset(false);
+      setConfirmReset(false);
+      setStatusNotice('Đã khôi phục toàn bộ phần mềm về trạng thái ban đầu!');
+      window.setTimeout(() => setStatusNotice(null), 4000);
+    } finally {
+      setResettingApp(false);
+    }
   }
 
   return (
@@ -234,26 +217,28 @@ export function ParentDashboard({
             Chỉnh sửa thông tin của bé, theo dõi thời gian học bài hàng ngày và điểm mạnh/điểm yếu từng chủ đề.
           </p>
         </div>
-        {runtime.isDesktopExe && (
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '6px 12px',
-              borderRadius: 10,
-              background: 'var(--emerald-50)',
-              border: '1.5px solid #86EFAC',
-              color: 'var(--emerald-600)',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-            }}
-            title={runtime.dataPath}
-          >
-            <HardDrive size={15} />
-            <span>Tự động lưu tệp dữ liệu cục bộ</span>
-          </div>
-        )}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: '6px 12px',
+            borderRadius: 10,
+            background: 'var(--emerald-50)',
+            border: '1.5px solid #86EFAC',
+            color: 'var(--emerald-600)',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+          }}
+          title={
+            runtime.isDesktopExe
+              ? 'Mọi thay đổi được lưu trực tiếp trong bộ nhớ nội bộ của phần mềm'
+              : 'Mọi thay đổi được lưu tự động ngay trên ứng dụng'
+          }
+        >
+          <HardDrive size={15} />
+          <span>Lưu tự động ngay trong phần mềm</span>
+        </div>
       </div>
 
       {/* Top Row: Edit Child Info + Study Time Manager */}
@@ -569,53 +554,90 @@ export function ParentDashboard({
           )}
 
           <div style={{ borderTop: '2px solid var(--border-warm)', paddingTop: 12, marginTop: 'auto' }}>
-            <h3 style={{ margin: '0 0 10px', fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 6 }}>
               <ShieldCheck size={17} color="#0D9488" />
-              <span>Cài đặt & Sao lưu dữ liệu</span>
+              <span>Cài đặt & Khôi phục phần mềm</span>
             </h3>
+            <p style={{ margin: '0 0 10px', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+              Mọi thông tin và tiến độ học được lưu tự động ngay bên trong phần mềm, không tạo tệp JSON bên ngoài.
+            </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button className="btn btn-secondary btn-sm" onClick={onToggleParentGate}>
                 <Lock size={14} />
                 <span>Khóa Phụ huynh: {state.parentGateEnabled ? 'Bật' : 'Tắt'}</span>
               </button>
-              <button className="btn btn-secondary btn-sm" onClick={handleExport}>
-                <Download size={14} />
-                <span>Xuất sao lưu</span>
-              </button>
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload size={14} />
-                <span>Nhập sao lưu</span>
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json"
-                style={{ display: 'none' }}
-                onChange={handleFileImport}
-              />
               {!confirmReset ? (
-                <button className="btn btn-danger btn-sm" onClick={() => setConfirmReset(true)}>
+                <button
+                  id="btn-reset-kid-progress"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setConfirmReset(true);
+                    setConfirmFullReset(false);
+                  }}
+                >
                   <RotateCcw size={14} />
-                  <span>Xóa tiến độ</span>
+                  <span>Xóa điểm bé này</span>
                 </button>
               ) : (
                 <button
-                  className="btn btn-coral btn-sm"
+                  id="btn-confirm-reset-kid"
+                  className="btn btn-amber btn-sm"
                   onClick={() => {
                     onResetProfileProgress();
                     setConfirmReset(false);
+                    setStatusNotice(`Đã xóa điểm số và lịch sử luyện tập của ${profile.name}.`);
+                    window.setTimeout(() => setStatusNotice(null), 3500);
                   }}
                 >
-                  Xác nhận xóa điểm?
+                  Xác nhận xóa điểm {profile.name}?
                 </button>
               )}
+              <button
+                id="btn-reset-entire-app"
+                className="btn btn-danger btn-sm"
+                onClick={() => {
+                  setConfirmFullReset((v) => !v);
+                  setConfirmReset(false);
+                }}
+              >
+                <Trash2 size={14} />
+                <span>Reset phần mềm</span>
+              </button>
             </div>
-            {importMsg && (
+
+            {confirmFullReset && (
+              <div className="reset-app-confirm-box" role="alert">
+                <div style={{ fontWeight: 800, fontSize: '0.86rem', color: '#9F1239', marginBottom: 4 }}>
+                  ⚠️ Khôi phục phần mềm về trạng thái ban đầu?
+                </div>
+                <div style={{ fontSize: '0.8rem', color: '#881337', marginBottom: 10 }}>
+                  Thao tác này sẽ xóa toàn bộ hồ sơ học sinh, điểm số, thời gian học, bài giảng đã học và đặt lại cài đặt mặc định.
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    id="btn-confirm-reset-app"
+                    className="btn btn-coral btn-sm"
+                    disabled={resettingApp}
+                    onClick={() => void handleConfirmFullAppReset()}
+                  >
+                    <Trash2 size={14} />
+                    <span>{resettingApp ? 'Đang reset...' : 'Xác nhận Reset toàn bộ'}</span>
+                  </button>
+                  <button
+                    id="btn-cancel-reset-app"
+                    className="btn btn-secondary btn-sm"
+                    disabled={resettingApp}
+                    onClick={() => setConfirmFullReset(false)}
+                  >
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {statusNotice && (
               <div style={{ marginTop: 8, fontSize: '0.82rem', fontWeight: 700, color: 'var(--teal-700)' }}>
-                {importMsg}
+                ✅ {statusNotice}
               </div>
             )}
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Eye,
   GraduationCap,
   Lightbulb,
+  Loader2,
   Play,
   Printer,
   Sparkles,
@@ -21,6 +22,7 @@ import { checkAnswer, generatePracticeSet } from '../engine/generator';
 import { LECTURE_EXTRAS } from '../engine/lectureExtras';
 import { getLessonGuide } from '../engine/lessons';
 import { sound } from '../engine/sound';
+import { VietnameseLectureSpeaker } from '../engine/speech';
 import type { MathQuestion, TopicDefinition } from '../types/math';
 import { MascotOwl } from './Avatars';
 import { VisualAid } from './VisualAid';
@@ -55,71 +57,77 @@ export function LecturePlayerView({
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [revealedSteps, setRevealedSteps] = useState<Record<number, number>>({ 0: 1, 1: 0 });
-  const [speaking, setSpeaking] = useState(false);
+  const [speechState, setSpeechState] = useState<'idle' | 'loading' | 'speaking'>('idle');
+  const [voiceLabel, setVoiceLabel] = useState<string>('');
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  const speakerRef = useRef<VietnameseLectureSpeaker | null>(null);
 
   // Slide 5 quick-check 2 warm-up questions
   const [checkQuestions] = useState<MathQuestion[]>(() => generatePracticeSet(topic.id, 2, 'easy'));
   const [checkAnswers, setCheckAnswers] = useState<Record<number, string>>({});
   const [lectureFinished, setLectureFinished] = useState(alreadyCompleted);
 
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  function getSpeaker(): VietnameseLectureSpeaker {
+    if (!speakerRef.current) {
+      speakerRef.current = new VietnameseLectureSpeaker();
+    }
+    return speakerRef.current;
+  }
 
   function stopSpeech() {
-    if (canSpeak) {
-      window.speechSynthesis.cancel();
-    }
-    setSpeaking(false);
+    speakerRef.current?.stop();
+    setSpeechState('idle');
   }
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      speakerRef.current?.stop();
     };
   }, []);
 
   function getSlideNarrationText(idx: number): string {
-    if (!lesson) return topic.title;
+    if (!lesson) return `Xin chào con! Hôm nay cô trò mình cùng học bài ${topic.title}.`;
     if (idx === 0) {
-      return `Bài giảng ${topic.title}. ${extra?.introStory ?? topic.description}. Mục tiêu bài học: ${lesson.objectives.join('. ')}`;
+      return `Xin chào con yêu quý! Hôm nay cô trò mình cùng tìm hiểu bài ${topic.title}. ${extra?.introStory ?? topic.description}. Sau bài học này, con sẽ nắm vững các mục tiêu sau: ${lesson.objectives.join('. ')}.`;
     }
     if (idx === 1) {
-      return `Kiến thức trọng tâm. ${lesson.keyPoints.map((kp) => `${kp.title}. ${kp.detail}`).join('. ')}`;
+      return `Bây giờ chúng mình cùng nhìn lên bảng xanh để nhớ kiến thức trọng tâm nhé! ${lesson.keyPoints.map((kp, i) => `Ý thứ ${i + 1}: ${kp.title}. ${kp.detail}${kp.formula ? `. Công thức cần nhớ: ${kp.formula}` : ''}`).join('. ')}.`;
     }
     if (idx === 2) {
-      return lesson.examples
-        .map((ex, i) => `Ví dụ ${i + 1}: ${ex.problem}. Các bước giải: ${ex.steps.join('. ')}. Đáp số: ${ex.answer}.`)
-        .join(' ');
+      return `Để hiểu thật rõ bài, cô mời con cùng xem ví dụ minh họa từng bước nhé! ${lesson.examples
+        .map((ex, i) => `Ví dụ ${i + 1}: ${ex.problem}. Các bước giải như sau: ${ex.steps.join('. ')}. Đáp số là ${ex.answer}.`)
+        .join(' ')}`;
     }
     if (idx === 3) {
-      return `Mẹo tính nhanh: ${lesson.tips.join('. ')}. Lưu ý lỗi hay gặp: ${extra?.commonMistake ?? ''}`;
+      return `Cô chia sẻ với con một vài bí kíp tính nhanh thật hay nhé: ${lesson.tips.join('. ')}. Bên cạnh đó, con nhớ tránh lỗi hay nhầm này nhé: ${extra?.commonMistake ?? 'Hãy đọc thật kỹ đề bài và kiểm tra lại kết quả sau khi làm xong.'}`;
     }
-    return 'Phần kiểm tra nhanh hiểu bài. Con hãy thử trả lời 2 câu hỏi nhỏ dưới đây để hoàn thành bài giảng nhé!';
+    return 'Tuyệt vời lắm! Bây giờ là phần kiểm tra nhanh hiểu bài. Con hãy tự tin trả lời 2 câu hỏi nhỏ ở dưới đây để hoàn thành bài giảng và nhận 5 sao thưởng nhé!';
   }
 
   function handleToggleSpeak() {
-    if (!canSpeak) return;
-    if (speaking) {
+    if (speechState !== 'idle') {
       stopSpeech();
       return;
     }
-    stopSpeech();
+    setSpeechError(null);
     const text = getSlideNarrationText(slideIdx);
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'vi-VN';
-    utter.rate = 0.96;
-    const voices = window.speechSynthesis.getVoices();
-    const viVoice = voices.find((v) => v.lang.toLowerCase().startsWith('vi'));
-    if (viVoice) utter.voice = viVoice;
-    utter.onend = () => setSpeaking(false);
-    utter.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    window.speechSynthesis.speak(utter);
+    void getSpeaker().speak(text, {
+      onLoading: () => setSpeechState('loading'),
+      onStart: (label) => {
+        setVoiceLabel(label);
+        setSpeechState('speaking');
+      },
+      onEnd: () => setSpeechState('idle'),
+      onError: (msg) => {
+        setSpeechState('idle');
+        setSpeechError(msg);
+      },
+    });
   }
 
   function goToSlide(nextIdx: number) {
     stopSpeech();
+    setSpeechError(null);
     sound.click();
     setSlideIdx(Math.max(0, Math.min(SLIDE_TITLES.length - 1, nextIdx)));
   }
@@ -163,19 +171,36 @@ export function LecturePlayerView({
           <span className="topic-tag">
             <GraduationCap size={14} /> Lớp {topic.grade} • {topic.category}
           </span>
-          {canSpeak && (
-            <button
-              id="btn-speak-slide"
-              className={`btn btn-sm ${speaking ? 'btn-coral' : 'btn-amber'}`}
-              onClick={handleToggleSpeak}
-              title="Đọc nội dung trang bài giảng bằng giọng nói"
-            >
-              {speaking ? <Square size={14} fill="currentColor" /> : <Volume2 size={15} />}
-              <span>{speaking ? 'Dừng đọc' : 'Đọc bài giảng'}</span>
-            </button>
-          )}
+          <button
+            id="btn-speak-slide"
+            className={`btn btn-sm ${speechState === 'speaking' ? 'btn-coral' : 'btn-amber'}`}
+            onClick={handleToggleSpeak}
+            title="Nghe cô giáo đọc bài giảng bằng giọng nữ miền Bắc truyền cảm"
+          >
+            {speechState === 'loading' ? (
+              <Loader2 size={15} className="spin-icon" />
+            ) : speechState === 'speaking' ? (
+              <Square size={14} fill="currentColor" />
+            ) : (
+              <Volume2 size={15} />
+            )}
+            <span>
+              {speechState === 'loading'
+                ? 'Đang tải giọng cô giáo...'
+                : speechState === 'speaking'
+                  ? `Dừng đọc (${voiceLabel || 'Nữ miền Bắc'})`
+                  : 'Cô giáo đọc bài (Nữ miền Bắc)'}
+            </span>
+          </button>
         </div>
       </div>
+
+      {speechError && (
+        <div className="speech-notice-banner" role="alert">
+          <AlertTriangle size={17} color="#D97706" style={{ flexShrink: 0 }} />
+          <span>{speechError}</span>
+        </div>
+      )}
 
       {/* 5-Step Classroom Slide Stepper */}
       <div className="lecture-stepper" role="tablist" aria-label="Các phần bài giảng">

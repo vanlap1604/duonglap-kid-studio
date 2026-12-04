@@ -14,7 +14,10 @@ import (
 	"sync"
 )
 
-const dataFileName = "duonglap-math-data.json"
+const (
+	internalStateFileName = "app-state.dat"
+	legacyJSONFileName    = "duonglap-math-data.json"
+)
 
 var fileMu sync.Mutex
 
@@ -44,38 +47,37 @@ func getWindowController() WindowController {
 	return windowCtrl
 }
 
-// resolveDataPath stores progress right next to the portable .exe so kids can
-// carry the app on a USB drive; falls back to user config dir if read-only.
-func resolveDataPath() string {
-	exePath, err := os.Executable()
-	if err == nil {
-		exeDir := filepath.Dir(exePath)
-		candidate := filepath.Join(exeDir, dataFileName)
-		if isDirWritable(exeDir) {
-			return candidate
+// resolveAppDataDir stores all app state, WebView2 profile, and cached lecture
+// audio silently inside the OS application data directory (%APPDATA%\DuongLapKidStudio
+// on Windows) so zero external .json or cache files ever clutter beside the .exe.
+func resolveAppDataDir() string {
+	if cfgDir, err := os.UserConfigDir(); err == nil && cfgDir != "" {
+		appDir := filepath.Join(cfgDir, "DuongLapKidStudio")
+		if os.MkdirAll(appDir, 0o755) == nil {
+			return appDir
 		}
 	}
-	cfgDir, err := os.UserConfigDir()
-	if err == nil {
-		appDir := filepath.Join(cfgDir, "DuongLapKidStudio")
-		_ = os.MkdirAll(appDir, 0o755)
-		return filepath.Join(appDir, dataFileName)
-	}
-	return dataFileName
+	fallback := filepath.Join(os.TempDir(), "DuongLapKidStudio")
+	_ = os.MkdirAll(fallback, 0o755)
+	return fallback
 }
 
-func isDirWritable(dir string) bool {
-	probe := filepath.Join(dir, ".duonglap_write_test")
-	f, err := os.OpenFile(probe, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
-	if err != nil {
-		return false
+// resolveDataPath returns the internal state file path inside appDataDir and
+// silently migrates a legacy sidecar duonglap-math-data.json once if present.
+func resolveDataPath(appDataDir string) string {
+	internalPath := filepath.Join(appDataDir, internalStateFileName)
+	if _, err := os.Stat(internalPath); os.IsNotExist(err) {
+		if exePath, err := os.Executable(); err == nil {
+			legacyPath := filepath.Join(filepath.Dir(exePath), legacyJSONFileName)
+			if raw, readErr := os.ReadFile(legacyPath); readErr == nil && json.Valid(raw) {
+				_ = os.WriteFile(internalPath, raw, 0o644)
+			}
+		}
 	}
-	_ = f.Close()
-	_ = os.Remove(probe)
-	return true
+	return internalPath
 }
 
-func startLocalServer(dataPath string) (string, *http.Server, error) {
+func startLocalServer(dataPath string, ttsCacheDir string) (string, *http.Server, error) {
 	webFS, err := getWebFS()
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to load embedded UI: %w", err)
@@ -89,11 +91,14 @@ func startLocalServer(dataPath string) (string, *http.Server, error) {
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"ok":                true,
 			"mode":              "desktop",
-			"dataPath":          dataPath,
+			"storageMode":       "internal",
+			"hasTTS":            true,
 			"hasWindowControls": ctrl != nil,
 			"maximized":         ctrl != nil && ctrl.IsMaximized(),
 		})
 	})
+
+	mux.HandleFunc("/api/tts", makeTTSHandler(ttsCacheDir))
 
 	mux.HandleFunc("/api/window/minimize", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -167,6 +172,7 @@ func startLocalServer(dataPath string) (string, *http.Server, error) {
 				return
 			}
 			fileMu.Lock()
+			_ = os.MkdirAll(filepath.Dir(dataPath), 0o755)
 			tmpPath := dataPath + ".tmp"
 			writeErr := os.WriteFile(tmpPath, body, 0o644)
 			if writeErr == nil {
@@ -175,6 +181,17 @@ func startLocalServer(dataPath string) (string, *http.Server, error) {
 			fileMu.Unlock()
 			if writeErr != nil {
 				http.Error(w, `{"error":"write_failed"}`, http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"ok":true}`))
+
+		case http.MethodDelete:
+			fileMu.Lock()
+			remErr := os.Remove(dataPath)
+			fileMu.Unlock()
+			if remErr != nil && !os.IsNotExist(remErr) {
+				http.Error(w, `{"error":"reset_failed"}`, http.StatusInternalServerError)
 				return
 			}
 			w.WriteHeader(http.StatusOK)
@@ -221,12 +238,14 @@ func startLocalServer(dataPath string) (string, *http.Server, error) {
 }
 
 func main() {
-	dataPath := resolveDataPath()
-	url, server, err := startLocalServer(dataPath)
+	appDataDir := resolveAppDataDir()
+	dataPath := resolveDataPath(appDataDir)
+	ttsCacheDir := filepath.Join(appDataDir, "tts-cache")
+	url, server, err := startLocalServer(dataPath, ttsCacheDir)
 	if err != nil {
 		log.Fatalf("Cannot start DuongLap Kid Studio: %v", err)
 	}
 	defer server.Close()
 
-	openDesktopWindow(url)
+	openDesktopWindow(url, appDataDir)
 }

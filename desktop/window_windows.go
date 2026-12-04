@@ -16,6 +16,8 @@ import (
 )
 
 var (
+	kernel32                      = windows.NewLazySystemDLL("kernel32.dll")
+	procGetModuleHandleW          = kernel32.NewProc("GetModuleHandleW")
 	user32                        = windows.NewLazySystemDLL("user32.dll")
 	procSetProcessDpiAware        = user32.NewProc("SetProcessDPIAware")
 	procSetProcessDpiAwareContext = user32.NewProc("SetProcessDpiAwarenessContext")
@@ -24,6 +26,8 @@ var (
 	procShowWindow                = user32.NewProc("ShowWindow")
 	procIsZoomed                  = user32.NewProc("IsZoomed")
 	procPostMessageW              = user32.NewProc("PostMessageW")
+	procSendMessageW              = user32.NewProc("SendMessageW")
+	procLoadImageW                = user32.NewProc("LoadImageW")
 )
 
 const (
@@ -34,6 +38,12 @@ const (
 	swpNoZOrder    = 0x0004
 	swpShowWindow  = 0x0040
 	wmClose        = 0x0010
+	wmSetIcon      = 0x0080
+	iconSmall      = 0
+	iconBig        = 1
+	imageIcon      = 1
+	lrDefaultColor = 0x0000
+	lrShared       = 0x8000
 )
 
 type winRect struct {
@@ -77,6 +87,19 @@ func (c *win32WindowController) Close() {
 	})
 }
 
+func applyEmbeddedWindowIcon(hwnd uintptr, iconID uintptr) {
+	hInst, _, _ := procGetModuleHandleW.Call(0)
+	if hInst == 0 {
+		return
+	}
+	if hBig, _, _ := procLoadImageW.Call(hInst, iconID, imageIcon, 48, 48, lrDefaultColor|lrShared); hBig != 0 {
+		_, _, _ = procSendMessageW.Call(hwnd, wmSetIcon, iconBig, hBig)
+	}
+	if hSmall, _, _ := procLoadImageW.Call(hInst, iconID, imageIcon, 16, 16, lrDefaultColor|lrShared); hSmall != 0 {
+		_, _, _ = procSendMessageW.Call(hwnd, wmSetIcon, iconSmall, hSmall)
+	}
+}
+
 func enableDpiAwareness() {
 	// Try Per-Monitor Aware V2 (-4) first for crisp rendering on 125%/150% Windows laptops.
 	if err := procSetProcessDpiAwareContext.Find(); err == nil {
@@ -113,7 +136,7 @@ func clampInt(val, minVal, maxVal int) int {
 	return val
 }
 
-func openDesktopWindow(url string) {
+func openDesktopWindow(url string, appDataDir string) {
 	enableDpiAwareness()
 
 	workLeft, workTop, workW, workH := getWorkArea()
@@ -129,11 +152,15 @@ func openDesktopWindow(url string) {
 	winW := clampInt(int(float64(workW)*0.84), 760, min(1100, maxW))
 	winH := clampInt(int(float64(workH)*0.86), 540, min(700, maxH))
 
+	webviewDataDir := filepath.Join(appDataDir, "webview2")
+	_ = os.MkdirAll(webviewDataDir, 0o755)
+
 	// Center: false avoids go-webview2's unsigned subtraction underflow on small/scaled screens.
 	// We center precisely inside the Windows work area right after creation.
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug:     false,
 		AutoFocus: true,
+		DataPath:  webviewDataDir,
 		WindowOptions: webview2.WindowOptions{
 			Title:  "DuongLap Kid Studio — Học Toán Tiểu Học",
 			Width:  uint(winW),
@@ -146,6 +173,8 @@ func openDesktopWindow(url string) {
 		defer w.Destroy()
 
 		hwnd := uintptr(w.Window())
+		applyEmbeddedWindowIcon(hwnd, 1)
+
 		posX := workLeft + max(0, (workW-winW)/2)
 		posY := workTop + max(0, (workH-winH)/2)
 		_, _, _ = procSetWindowPos.Call(
@@ -171,7 +200,7 @@ func openDesktopWindow(url string) {
 	}
 
 	// Fallback: Launch Microsoft Edge / Chrome in standalone --app window mode
-	if openBrowserAppMode(url, winW, winH) {
+	if openBrowserAppMode(url, winW, winH, appDataDir) {
 		return
 	}
 
@@ -184,14 +213,14 @@ func openDesktopWindow(url string) {
 	}
 }
 
-func openBrowserAppMode(url string, winW, winH int) bool {
+func openBrowserAppMode(url string, winW, winH int, appDataDir string) bool {
 	candidates := []string{
 		filepath.Join(os.Getenv("ProgramFiles(x86)"), "Microsoft", "Edge", "Application", "msedge.exe"),
 		filepath.Join(os.Getenv("ProgramFiles"), "Microsoft", "Edge", "Application", "msedge.exe"),
 		filepath.Join(os.Getenv("ProgramFiles"), "Google", "Chrome", "Application", "chrome.exe"),
 		filepath.Join(os.Getenv("ProgramFiles(x86)"), "Google", "Chrome", "Application", "chrome.exe"),
 	}
-	userDataDir := filepath.Join(os.TempDir(), "DuongLapKidStudioBrowserProfile")
+	userDataDir := filepath.Join(appDataDir, "browser-profile")
 	for _, bin := range candidates {
 		if bin == "" {
 			continue

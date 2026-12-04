@@ -65,10 +65,10 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $notes = @"
-          Phần mềm học Toán Tiểu học từ Lớp 1 đến Lớp 5 (25 chủ đề, luyện tập + thi thử tính giờ, 13 loại minh họa trực quan SVG, giải thích từng bước, trò chơi hóa và Góc Phụ Huynh).
+          Phần mềm học Toán Tiểu học từ Lớp 1 đến Lớp 5 (45 chuyên đề theo chương trình Tiểu học Hà Nội, 45 bài giảng tương tác có giọng đọc nữ miền Bắc, phiếu 20 bài tập in giấy A4 và Góc Phụ Huynh).
 
           ### Cách chạy nhanh trên Windows (không cần cài đặt)
           1. Tải tệp **DuongLap-ToanTieuHoc.exe** bên dưới.
-          2. Nhấp đúp chuột để mở ngay — chạy 100% ngoại tuyến và tự động lưu tiến độ học tập vào tệp ``duonglap-math-data.json`` ngay cạnh tệp ``.exe``.
+          2. Nhấp đúp chuột để mở ngay — mọi thay đổi và tiến độ học được lưu tự động ngay bên trong phần mềm (không tạo tệp JSON bên ngoài), có nút Reset phần mềm trong mục Phụ huynh.
           "@
           gh release create $tag dist/DuongLap-ToanTieuHoc.exe --title "DuongLap Kid Studio $tag — Toán Tiểu Học (Lớp 1 – Lớp 5)" --notes $notes
