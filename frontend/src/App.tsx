@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AvatarId } from './components/Avatars';
 import { HomeView } from './components/HomeView';
 import { ParentDashboard } from './components/ParentDashboard';
@@ -10,8 +10,16 @@ import {
 import { ProfileModal } from './components/ProfileModal';
 import { RewardsView } from './components/RewardsView';
 import { TopNav, type MainTab } from './components/TopNav';
+import {
+  TopicDetailView,
+  type PracticeLaunchOptions,
+} from './components/TopicDetailView';
 import { getGradeInfo } from './engine/curriculum';
-import { evaluateNewBadges, updateDailyStreak } from './engine/gamification';
+import {
+  evaluateNewBadges,
+  getTodayKey,
+  updateDailyStreak,
+} from './engine/gamification';
 import {
   generateExamSet,
   generatePracticeSet,
@@ -21,6 +29,9 @@ import { sound } from './engine/sound';
 import {
   createDefaultProfile,
   createInitialState,
+  desktopClose,
+  desktopMinimize,
+  desktopToggleMaximize,
   detectRuntime,
   loadAppState,
   saveAppState,
@@ -31,13 +42,22 @@ import type { AppState, GradeLevel, StudentProfile, TopicDefinition } from './ty
 export function App() {
   const [state, setState] = useState<AppState>(() => createInitialState());
   const [loaded, setLoaded] = useState(false);
-  const [runtime, setRuntime] = useState<StorageRuntimeInfo>({ isDesktopExe: false });
+  const [runtime, setRuntime] = useState<StorageRuntimeInfo>({
+    isDesktopExe: false,
+    hasWindowControls: false,
+    maximized: false,
+  });
+  const [isMaximized, setIsMaximized] = useState(false);
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [showProfiles, setShowProfiles] = useState(false);
+  const [selectedTopic, setSelectedTopic] = useState<TopicDefinition | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveSessionConfig | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
 
-  // Hydrate persisted state from Go portable JSON API or localStorage
+  // Live active study timer seconds not yet flushed into persisted state
+  const [liveUnsavedSec, setLiveUnsavedSec] = useState(0);
+  const liveUnsavedRef = useRef(0);
+
   useEffect(() => {
     let mounted = true;
     void Promise.all([loadAppState(), detectRuntime()]).then(([saved, rt]) => {
@@ -45,6 +65,7 @@ export function App() {
       setState(saved);
       sound.enabled = saved.soundEnabled;
       setRuntime(rt);
+      setIsMaximized(rt.maximized);
       setLoaded(true);
     });
     return () => {
@@ -52,23 +73,72 @@ export function App() {
     };
   }, []);
 
-  // Persist every state change after initial load
   useEffect(() => {
     if (!loaded) return;
     sound.enabled = state.soundEnabled;
     saveAppState(state);
   }, [state, loaded]);
 
+  // Apply user-selected UI zoom scale smoothly to root font-size
+  useEffect(() => {
+    const pct = state.uiScale || 100;
+    document.documentElement.style.fontSize = `${(15 * pct) / 100}px`;
+  }, [state.uiScale]);
+
   const activeProfile: StudentProfile = useMemo(() => {
     return state.profiles.find((p) => p.id === state.activeProfileId) ?? state.profiles[0];
   }, [state.profiles, state.activeProfileId]);
 
-  function updateActiveProfile(updater: (profile: StudentProfile) => StudentProfile) {
+  const isActivelyStudying = Boolean(activeSession || selectedTopic);
+
+  function flushStudySeconds() {
+    const secToAdd = liveUnsavedRef.current;
+    if (secToAdd <= 0) return;
+    liveUnsavedRef.current = 0;
+    setLiveUnsavedSec(0);
+    const today = getTodayKey();
     setState((prev) => ({
       ...prev,
       profiles: prev.profiles.map((p) =>
-        p.id === activeProfile.id ? updater(p) : p,
+        p.id === prev.activeProfileId
+          ? {
+              ...p,
+              studyTimeByDate: {
+                ...p.studyTimeByDate,
+                [today]: (p.studyTimeByDate[today] ?? 0) + secToAdd,
+              },
+            }
+          : p,
       ),
+    }));
+  }
+
+  // Track active study time every second while viewing a detailed lesson or practicing
+  useEffect(() => {
+    if (!isActivelyStudying) {
+      flushStudySeconds();
+      return;
+    }
+    const tick = window.setInterval(() => {
+      liveUnsavedRef.current += 1;
+      setLiveUnsavedSec(liveUnsavedRef.current);
+      if (liveUnsavedRef.current >= 15) {
+        flushStudySeconds();
+      }
+    }, 1000);
+    return () => {
+      window.clearInterval(tick);
+      flushStudySeconds();
+    };
+  }, [isActivelyStudying]);
+
+  const todayKey = getTodayKey();
+  const todayStudySec = (activeProfile.studyTimeByDate[todayKey] ?? 0) + liveUnsavedSec;
+
+  function updateActiveProfile(updater: (profile: StudentProfile) => StudentProfile) {
+    setState((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) => (p.id === activeProfile.id ? updater(p) : p)),
     }));
   }
 
@@ -77,20 +147,38 @@ export function App() {
     updateActiveProfile((p) => ({ ...p, grade }));
   }
 
-  function handleStartTopic(topic: TopicDefinition) {
+  function handleOpenTopicDetail(topic: TopicDefinition) {
     sound.click();
+    setSelectedTopic(topic);
+  }
+
+  function handleLaunchPractice(opts: PracticeLaunchOptions) {
+    sound.click();
+    setSelectedTopic(null);
     setActiveSession({
       mode: 'practice',
-      grade: topic.grade,
-      topicId: topic.id,
-      title: `Luyện tập: ${topic.title}`,
-      questions: generatePracticeSet(topic.id, 10),
+      grade: opts.topic.grade,
+      difficulty: opts.difficulty,
+      preferredAnswerMode: opts.preferredAnswerMode,
+      topicId: opts.topic.id,
+      title: `Luyện tập: ${opts.topic.title}`,
+      questions: generatePracticeSet(opts.topic.id, opts.questionCount, opts.difficulty),
     });
     setSessionKey((k) => k + 1);
   }
 
+  function handleQuickStartTopic(topic: TopicDefinition) {
+    handleLaunchPractice({
+      topic,
+      difficulty: 'medium',
+      questionCount: 10,
+      preferredAnswerMode: topic.grade >= 3 ? 'type' : 'choice',
+    });
+  }
+
   function handleStartExam(grade: GradeLevel) {
     sound.click();
+    setSelectedTopic(null);
     const info = getGradeInfo(grade);
     setActiveSession({
       mode: 'exam',
@@ -106,6 +194,7 @@ export function App() {
     sound.click();
     const qs = generateWeakTopicsReviewSet(topicIds, 10);
     if (qs.length === 0) return;
+    setSelectedTopic(null);
     setActiveSession({
       mode: 'review',
       grade: activeProfile.grade,
@@ -122,7 +211,11 @@ export function App() {
     if (activeSession.mode === 'practice' && activeSession.topicId) {
       setActiveSession({
         ...activeSession,
-        questions: generatePracticeSet(activeSession.topicId, 10),
+        questions: generatePracticeSet(
+          activeSession.topicId,
+          activeSession.questions.length,
+          activeSession.difficulty ?? 'medium',
+        ),
       });
     } else if (activeSession.mode === 'exam') {
       const info = getGradeInfo(activeSession.grade);
@@ -141,6 +234,7 @@ export function App() {
   }
 
   function handleCompleteSession(payload: CompletedSessionPayload): string[] {
+    flushStudySeconds();
     let newlyUnlocked: string[] = [];
 
     setState((prev) => {
@@ -169,6 +263,7 @@ export function App() {
           timestamp: nowIso,
           mode: payload.mode,
           grade: payload.grade,
+          difficulty: payload.difficulty,
           topicId: payload.topicId,
           topicTitle: payload.topicTitle,
           totalQuestions: payload.attempts.length,
@@ -203,6 +298,28 @@ export function App() {
     return newlyUnlocked;
   }
 
+  function handleUpdateProfileInfo(updates: {
+    name?: string;
+    grade?: GradeLevel;
+    avatar?: AvatarId;
+    dailyStudyGoalMin?: number;
+    studyReminderEnabled?: boolean;
+  }) {
+    sound.click();
+    updateActiveProfile((p) => ({
+      ...p,
+      ...(updates.name !== undefined ? { name: updates.name } : {}),
+      ...(updates.grade !== undefined ? { grade: updates.grade } : {}),
+      ...(updates.avatar !== undefined ? { avatar: updates.avatar } : {}),
+      ...(updates.dailyStudyGoalMin !== undefined
+        ? { dailyStudyGoalMin: updates.dailyStudyGoalMin }
+        : {}),
+      ...(updates.studyReminderEnabled !== undefined
+        ? { studyReminderEnabled: updates.studyReminderEnabled }
+        : {}),
+    }));
+  }
+
   function handleCreateProfile(name: string, grade: GradeLevel, avatar: AvatarId) {
     sound.click();
     const created = createDefaultProfile(name, grade, avatar);
@@ -226,15 +343,53 @@ export function App() {
     });
   }
 
+  async function handleMinimizeWindow() {
+    sound.click();
+    if (runtime.hasWindowControls) {
+      await desktopMinimize();
+    } else if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {});
+      setIsMaximized(false);
+    }
+  }
+
+  async function handleToggleMaximizeWindow() {
+    sound.click();
+    if (runtime.hasWindowControls) {
+      const next = await desktopToggleMaximize();
+      if (next !== null) setIsMaximized(next);
+      return;
+    }
+    // Web browser fallback: toggle Fullscreen
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.().catch(() => {});
+      setIsMaximized(true);
+    } else {
+      await document.exitFullscreen?.().catch(() => {});
+      setIsMaximized(false);
+    }
+  }
+
+  async function handleCloseWindow() {
+    flushStudySeconds();
+    if (runtime.hasWindowControls) {
+      await desktopClose();
+    } else {
+      window.close();
+    }
+  }
+
   return (
     <div className="app-shell">
       <TopNav
         activeTab={activeTab}
         onChangeTab={(tab) => {
           sound.click();
+          setSelectedTopic(null);
           setActiveTab(tab);
         }}
         profile={activeProfile}
+        todayStudySec={todayStudySec}
         soundEnabled={state.soundEnabled}
         onToggleSound={() => {
           setState((prev) => {
@@ -248,6 +403,15 @@ export function App() {
           sound.click();
           setShowProfiles(true);
         }}
+        uiScale={state.uiScale}
+        onChangeUiScale={(nextScale) => {
+          sound.click();
+          setState((prev) => ({ ...prev, uiScale: nextScale }));
+        }}
+        isMaximized={isMaximized}
+        onMinimizeWindow={() => void handleMinimizeWindow()}
+        onToggleMaximizeWindow={() => void handleToggleMaximizeWindow()}
+        onCloseWindow={() => void handleCloseWindow()}
         disabledNav={Boolean(activeSession)}
       />
 
@@ -256,19 +420,35 @@ export function App() {
           <PracticeView
             key={sessionKey}
             session={activeSession}
+            todayStudySec={todayStudySec}
+            dailyGoalMin={activeProfile.dailyStudyGoalMin}
+            studyReminderEnabled={activeProfile.studyReminderEnabled}
             onExit={() => {
               sound.click();
+              flushStudySeconds();
               setActiveSession(null);
             }}
             onComplete={handleCompleteSession}
             onReplay={handleReplaySession}
           />
+        ) : selectedTopic ? (
+          <TopicDetailView
+            topic={selectedTopic}
+            profile={activeProfile}
+            onBack={() => {
+              sound.click();
+              setSelectedTopic(null);
+            }}
+            onStartPractice={handleLaunchPractice}
+          />
         ) : activeTab === 'home' ? (
           <HomeView
             profile={activeProfile}
+            todayStudySec={todayStudySec}
             selectedGrade={activeProfile.grade}
             onSelectGrade={handleSelectGrade}
-            onStartTopic={handleStartTopic}
+            onOpenTopicDetail={handleOpenTopicDetail}
+            onQuickStartTopic={handleQuickStartTopic}
             onStartExam={handleStartExam}
             onStartWeakReview={handleStartWeakReview}
           />
@@ -284,7 +464,13 @@ export function App() {
           <ParentDashboard
             state={state}
             profile={activeProfile}
+            todayStudySec={todayStudySec}
             runtime={runtime}
+            onUpdateProfileInfo={handleUpdateProfileInfo}
+            onOpenProfiles={() => {
+              sound.click();
+              setShowProfiles(true);
+            }}
             onStartWeakReview={handleStartWeakReview}
             onToggleParentGate={() =>
               setState((prev) => ({
@@ -296,6 +482,8 @@ export function App() {
               updateActiveProfile((p) => ({
                 ...createDefaultProfile(p.name, p.grade, p.avatar),
                 id: p.id,
+                dailyStudyGoalMin: p.dailyStudyGoalMin,
+                studyReminderEnabled: p.studyReminderEnabled,
               }))
             }
             onImportState={(imported) => setState(imported)}

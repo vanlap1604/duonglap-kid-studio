@@ -6,10 +6,33 @@ import {
   generatePracticeSet,
   generateQuestionForTopic,
 } from './generator';
+import { getLessonGuide } from './lessons';
 import { evaluateNewBadges, getLevelInfo, updateDailyStreak } from './gamification';
 import { createDefaultProfile } from './storage';
 
+describe('Detailed Lesson Guides (Grades 1–5)', () => {
+  it('provides complete lesson guide with objectives, formulas, 2 worked examples, and tips for every topic', () => {
+    for (const topic of TOPICS) {
+      const lesson = getLessonGuide(topic.id);
+      expect(lesson).toBeDefined();
+      expect(lesson!.objectives.length).toBeGreaterThanOrEqual(2);
+      expect(lesson!.keyPoints.length).toBeGreaterThanOrEqual(1);
+      expect(lesson!.examples.length).toBeGreaterThanOrEqual(2);
+      expect(lesson!.tips.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+});
+
 describe('Math Question Generator (Grades 1–5)', () => {
+  it('supports easy, medium, and hard difficulty levels cleanly', () => {
+    for (const diff of ['easy', 'medium', 'hard'] as const) {
+      const qs = generatePracticeSet('g3_geometry', 6, diff);
+      expect(qs).toHaveLength(6);
+      for (const q of qs) {
+        expect(checkAnswer(q, q.correctAnswer)).toBe(true);
+      }
+    }
+  });
   it('covers all 25 curriculum topics with valid questions, hints, steps, and answers', () => {
     expect(TOPICS).toHaveLength(25);
 

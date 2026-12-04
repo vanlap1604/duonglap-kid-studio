@@ -16,6 +16,9 @@ export function createDefaultProfile(
     xp: 0,
     streakDays: 0,
     studyDates: [],
+    studyTimeByDate: {},
+    dailyStudyGoalMin: 20,
+    studyReminderEnabled: true,
     bestCombo: 0,
     perfectSessions: 0,
     examsCompleted: 0,
@@ -28,26 +31,79 @@ export function createDefaultProfile(
 export function createInitialState(): AppState {
   const starter = createDefaultProfile('Bé Minh', 1, 'owl');
   return {
-    version: 1,
+    version: 2,
     activeProfileId: starter.id,
     soundEnabled: true,
     parentGateEnabled: true,
+    uiScale: 100,
     profiles: [starter],
   };
 }
 
-function isValidState(data: unknown): data is AppState {
-  if (!data || typeof data !== 'object') return false;
+function normalizeProfile(raw: Partial<StudentProfile>): StudentProfile {
+  const fallback = createDefaultProfile(raw.name || 'Bé Minh', raw.grade || 1, raw.avatar || 'owl');
+  const sessions = Array.isArray(raw.sessions) ? raw.sessions : [];
+  const studyTimeByDate: Record<string, number> =
+    raw.studyTimeByDate && typeof raw.studyTimeByDate === 'object'
+      ? { ...raw.studyTimeByDate }
+      : {};
+
+  // Backfill studyTimeByDate from historical sessions if upgrading from v1
+  if (Object.keys(studyTimeByDate).length === 0 && sessions.length > 0) {
+    for (const s of sessions) {
+      const dateKey = s.timestamp ? s.timestamp.slice(0, 10) : '';
+      if (dateKey && Number.isFinite(s.durationSec)) {
+        studyTimeByDate[dateKey] = (studyTimeByDate[dateKey] ?? 0) + Math.max(0, s.durationSec);
+      }
+    }
+  }
+
+  return {
+    ...fallback,
+    ...raw,
+    sessions,
+    studyDates: Array.isArray(raw.studyDates) ? raw.studyDates : [],
+    unlockedBadges: Array.isArray(raw.unlockedBadges) ? raw.unlockedBadges : [],
+    topicStats: raw.topicStats && typeof raw.topicStats === 'object' ? raw.topicStats : {},
+    studyTimeByDate,
+    dailyStudyGoalMin:
+      typeof raw.dailyStudyGoalMin === 'number' && raw.dailyStudyGoalMin >= 5
+        ? raw.dailyStudyGoalMin
+        : 20,
+    studyReminderEnabled:
+      typeof raw.studyReminderEnabled === 'boolean' ? raw.studyReminderEnabled : true,
+  };
+}
+
+function normalizeState(data: unknown): AppState | null {
+  if (!data || typeof data !== 'object') return null;
   const candidate = data as Partial<AppState>;
-  return (
-    Array.isArray(candidate.profiles) &&
-    candidate.profiles.length > 0 &&
-    typeof candidate.activeProfileId === 'string'
-  );
+  if (!Array.isArray(candidate.profiles) || candidate.profiles.length === 0) return null;
+  const profiles = candidate.profiles.map((p) => normalizeProfile(p));
+  const activeProfileId =
+    typeof candidate.activeProfileId === 'string' &&
+    profiles.some((p) => p.id === candidate.activeProfileId)
+      ? candidate.activeProfileId
+      : profiles[0].id;
+
+  return {
+    version: 2,
+    activeProfileId,
+    soundEnabled: typeof candidate.soundEnabled === 'boolean' ? candidate.soundEnabled : true,
+    parentGateEnabled:
+      typeof candidate.parentGateEnabled === 'boolean' ? candidate.parentGateEnabled : true,
+    uiScale:
+      typeof candidate.uiScale === 'number' && candidate.uiScale >= 80 && candidate.uiScale <= 115
+        ? candidate.uiScale
+        : 100,
+    profiles,
+  };
 }
 
 export interface StorageRuntimeInfo {
   isDesktopExe: boolean;
+  hasWindowControls: boolean;
+  maximized: boolean;
   dataPath?: string;
 }
 
@@ -55,15 +111,57 @@ export async function detectRuntime(): Promise<StorageRuntimeInfo> {
   try {
     const res = await fetch('/api/health', { cache: 'no-store' });
     if (res.ok) {
-      const json = (await res.json()) as { ok?: boolean; mode?: string; dataPath?: string };
+      const json = (await res.json()) as {
+        ok?: boolean;
+        mode?: string;
+        dataPath?: string;
+        hasWindowControls?: boolean;
+        maximized?: boolean;
+      };
       if (json.ok && json.mode === 'desktop') {
-        return { isDesktopExe: true, dataPath: json.dataPath };
+        return {
+          isDesktopExe: true,
+          hasWindowControls: Boolean(json.hasWindowControls),
+          maximized: Boolean(json.maximized),
+          dataPath: json.dataPath,
+        };
       }
     }
   } catch {
     // Running as static web or Vite dev server
   }
-  return { isDesktopExe: false };
+  return { isDesktopExe: false, hasWindowControls: false, maximized: false };
+}
+
+export async function desktopMinimize(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/window/minimize', { method: 'POST' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function desktopToggleMaximize(): Promise<boolean | null> {
+  try {
+    const res = await fetch('/api/window/toggle-maximize', { method: 'POST' });
+    if (res.ok) {
+      const json = (await res.json()) as { maximized?: boolean };
+      return Boolean(json.maximized);
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export async function desktopClose(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/window/close', { method: 'POST' });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function loadAppState(): Promise<AppState> {
@@ -72,13 +170,14 @@ export async function loadAppState(): Promise<AppState> {
     const res = await fetch('/api/state', { cache: 'no-store' });
     if (res.ok) {
       const parsed = (await res.json()) as unknown;
-      if (isValidState(parsed)) {
+      const normalized = normalizeState(parsed);
+      if (normalized) {
         try {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(normalized));
         } catch {
           // ignore quota error
         }
-        return parsed;
+        return normalized;
       }
     }
   } catch {
@@ -90,8 +189,9 @@ export async function loadAppState(): Promise<AppState> {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as unknown;
-      if (isValidState(parsed)) {
-        return parsed;
+      const normalized = normalizeState(parsed);
+      if (normalized) {
+        return normalized;
       }
     }
   } catch {
@@ -111,7 +211,6 @@ export function saveAppState(state: AppState): void {
     // ignore
   }
 
-  // Debounce desktop disk write slightly so rapid state changes batch cleanly
   if (typeof window !== 'undefined') {
     if (pendingTimer !== null) {
       window.clearTimeout(pendingTimer);
@@ -122,7 +221,7 @@ export function saveAppState(state: AppState): void {
         headers: { 'Content-Type': 'application/json' },
         body: serialized,
       }).catch(() => {
-        // Not running in desktop Go host — localStorage already saved it
+        // Not running in desktop Go host
       });
     }, 150);
   }

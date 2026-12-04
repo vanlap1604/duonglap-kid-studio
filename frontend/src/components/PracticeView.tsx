@@ -3,7 +3,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
+  Coffee,
   Delete,
   Flame,
   HelpCircle,
@@ -12,6 +14,7 @@ import {
   RotateCcw,
   Star,
   Timer,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -21,14 +24,17 @@ import {
   pickRandomMessage,
 } from '../engine/gamification';
 import { checkAnswer } from '../engine/generator';
+import { getLessonGuide } from '../engine/lessons';
 import { sound } from '../engine/sound';
-import type { GradeLevel, MathQuestion, QuestionAttempt } from '../types/math';
+import type { Difficulty, GradeLevel, MathQuestion, QuestionAttempt } from '../types/math';
 import { MascotOwl } from './Avatars';
 import { VisualAid } from './VisualAid';
 
 export interface ActiveSessionConfig {
   mode: 'practice' | 'exam' | 'review';
   grade: GradeLevel;
+  difficulty?: Difficulty;
+  preferredAnswerMode?: 'choice' | 'type';
   topicId?: string;
   title: string;
   questions: MathQuestion[];
@@ -38,6 +44,7 @@ export interface ActiveSessionConfig {
 export interface CompletedSessionPayload {
   mode: 'practice' | 'exam' | 'review';
   grade: GradeLevel;
+  difficulty?: Difficulty;
   topicId?: string;
   topicTitle: string;
   attempts: QuestionAttempt[];
@@ -49,8 +56,11 @@ export interface CompletedSessionPayload {
 
 interface PracticeViewProps {
   session: ActiveSessionConfig;
+  todayStudySec: number;
+  dailyGoalMin: number;
+  studyReminderEnabled: boolean;
   onExit: () => void;
-  onComplete: (payload: CompletedSessionPayload) => string[]; // returns newly unlocked badge IDs
+  onComplete: (payload: CompletedSessionPayload) => string[];
   onReplay: () => void;
 }
 
@@ -58,15 +68,22 @@ const CHOICE_LETTERS = ['A', 'B', 'C', 'D'];
 
 export function PracticeView({
   session,
+  todayStudySec,
+  dailyGoalMin,
+  studyReminderEnabled,
   onExit,
   onComplete,
   onReplay,
 }: PracticeViewProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [answerModeOverride, setAnswerModeOverride] = useState<'choice' | 'type' | null>(null);
+  const [answerModeOverride, setAnswerModeOverride] = useState<'choice' | 'type' | null>(
+    session.preferredAnswerMode ?? null,
+  );
   const [typedValue, setTypedValue] = useState('');
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const [showLessonModal, setShowLessonModal] = useState(false);
+  const [dismissedBreakAlert, setDismissedBreakAlert] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [isCurrentCorrect, setIsCurrentCorrect] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
@@ -85,6 +102,7 @@ export function PracticeView({
 
   const question = session.questions[currentIdx];
   const canTypeAnswer = question && (question.inputKind === 'number' || question.inputKind === 'fraction');
+  const currentLesson = question ? getLessonGuide(question.topicId) : undefined;
 
   const defaultAnswerMode: 'choice' | 'type' = !question
     ? 'choice'
@@ -96,15 +114,15 @@ export function PracticeView({
         ? 'type'
         : 'choice';
 
-  const answerMode = canTypeAnswer && question.options ? (answerModeOverride ?? defaultAnswerMode) : defaultAnswerMode;
+  const answerMode =
+    canTypeAnswer && question.options ? (answerModeOverride ?? defaultAnswerMode) : defaultAnswerMode;
 
   useEffect(() => {
-    if (answerMode === 'type' && !submitted && !finished) {
+    if (answerMode === 'type' && !submitted && !finished && !showLessonModal) {
       inputRef.current?.focus();
     }
-  }, [answerMode, currentIdx, submitted, finished]);
+  }, [answerMode, currentIdx, submitted, finished, showLessonModal]);
 
-  // Timer tick
   useEffect(() => {
     if (finished) return;
     const id = window.setInterval(() => {
@@ -119,7 +137,6 @@ export function PracticeView({
     return Math.max(0, session.timeLimitSec - elapsedSec);
   }, [session.timeLimitSec, elapsedSec]);
 
-  // Auto-finish if timed exam hits 0
   useEffect(() => {
     if (remainingSec === 0 && !finished && session.mode === 'exam') {
       finishSession(attempts, starsEarned, bestCombo);
@@ -138,7 +155,10 @@ export function PracticeView({
           ? 5
           : 0;
     const totalStars = finalStars + bonusStars;
-    const xpEarned = correctCount * 12 + finalBestCombo * 3 + (session.mode === 'exam' ? 20 : 10);
+    const xpEarned =
+      correctCount * (session.difficulty === 'hard' ? 15 : 12) +
+      finalBestCombo * 3 +
+      (session.mode === 'exam' ? 20 : 10);
 
     setStarsEarned(totalStars);
     setFinished(true);
@@ -147,6 +167,7 @@ export function PracticeView({
     const unlocked = onComplete({
       mode: session.mode,
       grade: session.grade,
+      difficulty: session.difficulty,
       topicId: session.topicId,
       topicTitle: session.title,
       attempts: finalAttempts,
@@ -174,7 +195,7 @@ export function PracticeView({
     if (correct) {
       nextCombo = combo + 1;
       nextBest = Math.max(bestCombo, nextCombo);
-      gainedStars = session.mode === 'exam' ? 3 : showHint ? 1 : 2;
+      gainedStars = session.mode === 'exam' ? 3 : showHint ? 1 : session.difficulty === 'hard' ? 3 : 2;
       if (nextCombo >= 3) {
         gainedStars += 1;
         sound.combo();
@@ -220,10 +241,9 @@ export function PracticeView({
     setShowStepsWhenRight(false);
   }
 
-  // Keyboard shortcuts (Enter for submit/next)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (finished) return;
+      if (finished || showLessonModal) return;
       if (e.key === 'Enter') {
         if (submitted) {
           e.preventDefault();
@@ -244,6 +264,8 @@ export function PracticeView({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
+  const reachedDailyGoal = studyReminderEnabled && todayStudySec >= dailyGoalMin * 60;
+
   // ==================== SUMMARY VIEW ====================
   if (finished) {
     const correctCount = attempts.filter((a) => a.isCorrect).length;
@@ -255,10 +277,10 @@ export function PracticeView({
     return (
       <div className="practice-shell">
         <div className="card summary-card">
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <MascotOwl mood={accuracy >= 70 ? 'cheering' : 'encouraging'} size={104} />
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <MascotOwl mood={accuracy >= 70 ? 'cheering' : 'encouraging'} size={90} />
           </div>
-          <h1 style={{ margin: '0 0 6px', fontSize: '1.8rem' }}>
+          <h1 style={{ margin: '0 0 6px', fontSize: '1.6rem' }}>
             {accuracy === 100
               ? 'Xuất sắc! Điểm 10 trọn vẹn!'
               : accuracy >= 80
@@ -303,16 +325,16 @@ export function PracticeView({
               style={{
                 background: 'var(--amber-50)',
                 border: '2px solid #FCD34D',
-                borderRadius: 18,
-                padding: '16px 20px',
-                marginBottom: 20,
+                borderRadius: 16,
+                padding: '14px 18px',
+                marginBottom: 18,
               }}
             >
-              <div style={{ fontWeight: 800, color: '#92400E', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Award size={20} />
+              <div style={{ fontWeight: 800, color: '#92400E', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Award size={19} />
                 <span>Mở khóa huy hiệu mới!</span>
               </div>
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
                 {unlockedBadgeObjects.map((b) => (
                   <span
                     key={b.id}
@@ -320,10 +342,10 @@ export function PracticeView({
                       background: '#FFFFFF',
                       border: '2px solid #F59E0B',
                       borderRadius: 999,
-                      padding: '6px 14px',
+                      padding: '5px 12px',
                       fontWeight: 800,
                       color: '#78350F',
-                      fontSize: '0.9rem',
+                      fontSize: '0.88rem',
                     }}
                   >
                     🏅 {b.title}
@@ -335,13 +357,13 @@ export function PracticeView({
 
           {mistakes.length > 0 && (
             <div className="mistake-review-list">
-              <h3 style={{ margin: '0 0 4px', fontSize: '1.05rem' }}>
+              <h3 style={{ margin: '0 0 4px', fontSize: '1.02rem' }}>
                 Xem lại {mistakes.length} câu cần lưu ý:
               </h3>
               {mistakes.map((m, i) => (
                 <div key={i} className="mistake-item">
                   <div style={{ fontWeight: 800, marginBottom: 6 }}>{m.prompt}</div>
-                  <div style={{ fontSize: '0.9rem', display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 8 }}>
+                  <div style={{ fontSize: '0.88rem', display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 6 }}>
                     <span style={{ color: 'var(--rose-600)', fontWeight: 700 }}>
                       Con trả lời: {m.userAnswer}
                     </span>
@@ -359,13 +381,13 @@ export function PracticeView({
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', marginTop: 20 }}>
-            <button id="btn-replay-session" className="btn btn-primary btn-lg" onClick={onReplay}>
-              <RotateCcw size={18} />
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', marginTop: 18 }}>
+            <button id="btn-replay-session" className="btn btn-primary" onClick={onReplay}>
+              <RotateCcw size={17} />
               <span>Làm bộ đề mới</span>
             </button>
-            <button id="btn-back-home-summary" className="btn btn-secondary btn-lg" onClick={onExit}>
-              <ArrowLeft size={18} />
+            <button id="btn-back-home-summary" className="btn btn-secondary" onClick={onExit}>
+              <ArrowLeft size={17} />
               <span>Về trang chủ</span>
             </button>
           </div>
@@ -391,6 +413,23 @@ export function PracticeView({
 
   return (
     <div className="practice-shell">
+      {reachedDailyGoal && !dismissedBreakAlert && (
+        <div className="break-reminder-banner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Coffee size={19} color="#15803D" />
+            <span>
+              Giỏi lắm! Con đã học đủ mục tiêu <strong>{dailyGoalMin} phút</strong> hôm nay. Xong bài này con nhớ nghỉ mắt 5 phút nhé!
+            </span>
+          </div>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => setDismissedBreakAlert(true)}
+          >
+            Đã hiểu
+          </button>
+        </div>
+      )}
+
       {/* Header Bar */}
       <div className="practice-header">
         <button id="btn-exit-practice" className="btn btn-secondary btn-sm" onClick={onExit}>
@@ -401,37 +440,37 @@ export function PracticeView({
         <div className="practice-meta-group">
           {combo >= 2 && (
             <span className="combo-pill">
-              <Flame size={16} fill="#F97316" color="#EA580C" />
+              <Flame size={15} fill="#F97316" color="#EA580C" />
               Chuỗi {combo}
             </span>
           )}
           {remainingSec !== null ? (
             <span className={`timer-pill ${remainingSec <= 60 ? 'urgent' : ''}`}>
-              <Timer size={16} />
-              {formatClock(remainingSec)}
+              <Timer size={15} />
+              Còn {formatClock(remainingSec)}
             </span>
           ) : (
-            <span className="timer-pill">
-              <Timer size={16} />
+            <span className="timer-pill" title="Thời gian làm bài hiện tại">
+              <Timer size={15} />
               {formatClock(elapsedSec)}
             </span>
           )}
           <span className="stat-pill stars">
-            <Star size={16} fill="#F59E0B" color="#D97706" />
+            <Star size={15} fill="#F59E0B" color="#D97706" />
             +{starsEarned}
           </span>
         </div>
       </div>
 
       {/* Progress Track */}
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', fontWeight: 800, color: 'var(--ink-secondary)', marginBottom: 6 }}>
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', fontWeight: 800, color: 'var(--ink-secondary)', marginBottom: 5 }}>
           <span>{session.title}</span>
           <span>
             Câu {currentIdx + 1} / {session.questions.length}
           </span>
         </div>
-        <div className="progress-track">
+        <div className="progress-track" style={{ height: 10 }}>
           <div className="progress-fill" style={{ width: `${progressPct}%` }} />
         </div>
       </div>
@@ -441,6 +480,11 @@ export function PracticeView({
         <div className="question-top-row">
           <span className="topic-tag">
             Lớp {question.grade} • {question.topicTitle}
+            {session.difficulty === 'hard'
+              ? ' • Nâng cao'
+              : session.difficulty === 'easy'
+                ? ' • Cơ bản'
+                : ''}
           </span>
           {canTypeAnswer && question.options && !submitted && (
             <button
@@ -467,7 +511,7 @@ export function PracticeView({
         </div>
 
         <div className="question-prompt-wrap">
-          <MascotOwl mood={mascotMood} size={74} />
+          <MascotOwl mood={mascotMood} size={64} />
           <h2 className="question-prompt">{question.prompt}</h2>
         </div>
 
@@ -477,10 +521,9 @@ export function PracticeView({
           </div>
         )}
 
-        {/* Hint Box */}
         {showHint && !submitted && (
           <div className="hint-box">
-            <HelpCircle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+            <HelpCircle size={19} style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
               <strong>Gợi ý từ Cú Mèo:</strong> {question.hint}
             </div>
@@ -543,7 +586,7 @@ export function PracticeView({
               {!submitted && (
                 <button
                   id="btn-submit-typed"
-                  className="btn btn-primary btn-lg"
+                  className="btn btn-primary"
                   disabled={!typedValue.trim()}
                   onClick={() => submitAnswer(typedValue)}
                 >
@@ -569,7 +612,7 @@ export function PracticeView({
                       inputRef.current?.focus();
                     }}
                   >
-                    {k === '⌫' ? <Delete size={18} style={{ verticalAlign: 'middle' }} /> : k}
+                    {k === '⌫' ? <Delete size={17} style={{ verticalAlign: 'middle' }} /> : k}
                   </button>
                 ))}
               </div>
@@ -583,12 +626,12 @@ export function PracticeView({
             <div className="feedback-title">
               {isCurrentCorrect ? (
                 <>
-                  <CheckCircle2 size={22} />
+                  <CheckCircle2 size={21} />
                   <span>{feedbackMsg}</span>
                 </>
               ) : (
                 <>
-                  <XCircle size={22} />
+                  <XCircle size={21} />
                   <span>
                     {feedbackMsg} Đáp án đúng là:{' '}
                     <strong>
@@ -627,7 +670,7 @@ export function PracticeView({
 
         {/* Footer Controls */}
         <div className="practice-actions">
-          <div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {!submitted && session.mode !== 'exam' && !showHint && (
               <button
                 id="btn-show-hint"
@@ -637,22 +680,76 @@ export function PracticeView({
                   setShowHint(true);
                 }}
               >
-                <HelpCircle size={16} />
+                <HelpCircle size={15} />
                 <span>Xem gợi ý</span>
+              </button>
+            )}
+            {session.mode !== 'exam' && currentLesson && (
+              <button
+                id="btn-open-lesson-peek"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  sound.click();
+                  setShowLessonModal(true);
+                }}
+              >
+                <BookOpen size={15} />
+                <span>Xem công thức & ví dụ</span>
               </button>
             )}
           </div>
 
           {submitted && (
-            <button id="btn-next-question" className="btn btn-primary btn-lg" onClick={handleNext}>
+            <button id="btn-next-question" className="btn btn-primary" onClick={handleNext}>
               <span>
                 {currentIdx + 1 >= session.questions.length ? 'Xem kết quả' : 'Câu tiếp theo'}
               </span>
-              <ArrowRight size={18} />
+              <ArrowRight size={17} />
             </button>
           )}
         </div>
       </div>
+
+      {/* Quick Lesson Peek Modal */}
+      {showLessonModal && currentLesson && (
+        <div className="modal-backdrop" onClick={() => setShowLessonModal(false)}>
+          <div className="card modal-box" style={{ maxWidth: 600 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+                📖 Kiến thức: {question.topicTitle}
+              </h2>
+              <button className="icon-circle-btn" onClick={() => setShowLessonModal(false)} aria-label="Đóng">
+                <X size={17} />
+              </button>
+            </div>
+            <div className="key-points-list" style={{ marginBottom: 14 }}>
+              {currentLesson.keyPoints.map((kp, idx) => (
+                <div key={idx} className="key-point-box">
+                  <div className="key-point-title">{kp.title}</div>
+                  <div className="key-point-detail">{kp.detail}</div>
+                  {kp.formula && <div className="formula-highlight">{kp.formula}</div>}
+                </div>
+              ))}
+            </div>
+            {currentLesson.examples[0] && (
+              <div className="worked-example-card">
+                <div className="example-header">
+                  <span className="example-badge">Ví dụ mẫu</span>
+                  <span className="example-problem">{currentLesson.examples[0].problem}</span>
+                </div>
+                <ol className="steps-list" style={{ marginTop: 6 }}>
+                  {currentLesson.examples[0].steps.map((s, si) => (
+                    <li key={si}>{s}</li>
+                  ))}
+                </ol>
+                <div className="example-answer">
+                  Đáp số: <strong>{currentLesson.examples[0].answer}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

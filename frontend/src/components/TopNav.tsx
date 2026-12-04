@@ -1,11 +1,18 @@
 import {
   BookOpen,
+  Clock,
   Flame,
+  Maximize2,
+  Minimize2,
+  Minus,
   ShieldCheck,
   Star,
   Trophy,
   Volume2,
   VolumeX,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { StudentProfile } from '../types/math';
 import { AnimalAvatar } from './Avatars';
@@ -16,9 +23,16 @@ interface TopNavProps {
   activeTab: MainTab;
   onChangeTab: (tab: MainTab) => void;
   profile: StudentProfile;
+  todayStudySec: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenProfiles: () => void;
+  uiScale: number;
+  onChangeUiScale: (next: number) => void;
+  isMaximized: boolean;
+  onMinimizeWindow: () => void;
+  onToggleMaximizeWindow: () => void;
+  onCloseWindow: () => void;
   disabledNav?: boolean;
 }
 
@@ -26,11 +40,22 @@ export function TopNav({
   activeTab,
   onChangeTab,
   profile,
+  todayStudySec,
   soundEnabled,
   onToggleSound,
   onOpenProfiles,
+  uiScale,
+  onChangeUiScale,
+  isMaximized,
+  onMinimizeWindow,
+  onToggleMaximizeWindow,
+  onCloseWindow,
   disabledNav = false,
 }: TopNavProps) {
+  const todayMin = Math.floor(todayStudySec / 60);
+  const goalMin = profile.dailyStudyGoalMin || 20;
+  const goalMet = todayMin >= goalMin;
+
   return (
     <header className="top-nav">
       <div className="top-nav-inner">
@@ -41,7 +66,7 @@ export function TopNav({
           title="Về trang chủ"
         >
           <div className="brand-logo" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 64 64">
+            <svg width="24" height="24" viewBox="0 0 64 64">
               <circle cx="32" cy="34" r="22" fill="#FEF3C7" />
               <circle cx="24" cy="31" r="6" fill="#FFF" stroke="#0F766E" strokeWidth="2.5" />
               <circle cx="40" cy="31" r="6" fill="#FFF" stroke="#0F766E" strokeWidth="2.5" />
@@ -51,8 +76,8 @@ export function TopNav({
             </svg>
           </div>
           <div>
-            <div className="brand-title">DuongLap Kid Studio</div>
-            <div className="brand-sub">Toán Tiểu Học • Lớp 1 – 5</div>
+            <div className="brand-title">DuongLap Kid</div>
+            <div className="brand-sub">Toán Lớp 1 – 5</div>
           </div>
         </button>
 
@@ -63,7 +88,7 @@ export function TopNav({
             onClick={() => onChangeTab('home')}
             disabled={disabledNav}
           >
-            <BookOpen size={17} />
+            <BookOpen size={16} />
             <span>Học tập</span>
           </button>
           <button
@@ -72,7 +97,7 @@ export function TopNav({
             onClick={() => onChangeTab('rewards')}
             disabled={disabledNav}
           >
-            <Trophy size={17} />
+            <Trophy size={16} />
             <span>Phần thưởng</span>
           </button>
           <button
@@ -81,29 +106,29 @@ export function TopNav({
             onClick={() => onChangeTab('parent')}
             disabled={disabledNav}
           >
-            <ShieldCheck size={17} />
+            <ShieldCheck size={16} />
             <span>Phụ huynh</span>
           </button>
         </nav>
 
         <div className="nav-status">
+          <div
+            className={`stat-pill study-time ${goalMet ? 'goal-met' : ''}`}
+            title={`Thời gian học hôm nay: ${todayMin} phút / Mục tiêu ${goalMin} phút`}
+          >
+            <Clock size={15} />
+            <span>
+              {todayMin}/{goalMin}p
+            </span>
+          </div>
           <div className="stat-pill stars" title="Tổng số sao thưởng">
-            <Star size={17} fill="#F59E0B" color="#D97706" />
+            <Star size={15} fill="#F59E0B" color="#D97706" />
             <span>{profile.stars}</span>
           </div>
           <div className="stat-pill streak" title="Chuỗi ngày học liên tiếp">
-            <Flame size={17} fill="#F97316" color="#EA580C" />
-            <span>{profile.streakDays} ngày</span>
+            <Flame size={15} fill="#F97316" color="#EA580C" />
+            <span>{profile.streakDays}</span>
           </div>
-          <button
-            id="btn-toggle-sound"
-            className="icon-circle-btn"
-            onClick={onToggleSound}
-            title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-            aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-          >
-            {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          </button>
           <button
             id="btn-open-profiles"
             className="profile-chip"
@@ -111,9 +136,70 @@ export function TopNav({
             disabled={disabledNav}
             title="Đổi hồ sơ học sinh"
           >
-            <AnimalAvatar avatar={profile.avatar} size={32} />
+            <AnimalAvatar avatar={profile.avatar} size={26} />
             <span>{profile.name}</span>
           </button>
+
+          {/* Compact utility & native window controls */}
+          <div className="window-controls-bar" aria-label="Điều khiển cửa sổ và hiển thị">
+            <button
+              id="btn-zoom-out"
+              className="win-btn"
+              onClick={() => onChangeUiScale(Math.max(85, uiScale - 5))}
+              disabled={uiScale <= 85}
+              title={`Thu nhỏ hiển thị (${uiScale}%)`}
+              aria-label="Thu nhỏ cỡ hiển thị"
+            >
+              <ZoomOut size={15} />
+            </button>
+            <button
+              id="btn-zoom-in"
+              className="win-btn"
+              onClick={() => onChangeUiScale(Math.min(110, uiScale + 5))}
+              disabled={uiScale >= 110}
+              title={`Phóng to hiển thị (${uiScale}%)`}
+              aria-label="Phóng to cỡ hiển thị"
+            >
+              <ZoomIn size={15} />
+            </button>
+            <button
+              id="btn-toggle-sound"
+              className="win-btn"
+              onClick={onToggleSound}
+              title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+              aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+            >
+              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            </button>
+            <span className="win-divider" aria-hidden="true" />
+            <button
+              id="btn-win-minimize"
+              className="win-btn"
+              onClick={onMinimizeWindow}
+              title="Thu nhỏ cửa sổ"
+              aria-label="Thu nhỏ cửa sổ"
+            >
+              <Minus size={15} />
+            </button>
+            <button
+              id="btn-win-maximize"
+              className="win-btn"
+              onClick={onToggleMaximizeWindow}
+              title={isMaximized ? 'Thu nhỏ lại kích thước vừa' : 'Phóng to toàn màn hình'}
+              aria-label={isMaximized ? 'Khôi phục kích thước cửa sổ' : 'Phóng to cửa sổ'}
+            >
+              {isMaximized ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </button>
+            <button
+              id="btn-win-close"
+              className="win-btn win-btn-close"
+              onClick={onCloseWindow}
+              title="Tắt ứng dụng"
+              aria-label="Tắt ứng dụng"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
       </div>
     </header>

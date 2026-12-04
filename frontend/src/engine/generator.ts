@@ -1,4 +1,4 @@
-import type { GradeLevel, MathQuestion } from '../types/math';
+import type { Difficulty, GradeLevel, MathQuestion } from '../types/math';
 import { getTopicById, getTopicsByGrade } from './curriculum';
 
 // ==================== HELPERS ====================
@@ -1939,6 +1939,143 @@ function genG5Motion(): MathQuestion {
   };
 }
 
+// ==================== HARD-MODE BONUS CHALLENGES ====================
+
+function genHardBonusForTopic(topicId: string): MathQuestion | null {
+  if (topicId === 'g1_add_sub_10' || topicId === 'g1_add_sub_100') {
+    const a = randInt(4, 9);
+    const b = randInt(2, 8);
+    const c = randInt(2, Math.min(8, a + b - 1));
+    const ans = a + b - c;
+    return {
+      id: makeId(topicId),
+      grade: 1,
+      topicId,
+      topicTitle: topicId === 'g1_add_sub_10' ? 'Cộng, trừ trong phạm vi 10' : 'Cộng, trừ không nhớ phạm vi 100',
+      difficulty: 'hard',
+      prompt: `Thử thách 2 bước: ${a} + ${b} − ${c} = ?`,
+      inputKind: 'number',
+      options: numericDistractors(ans, 3, true),
+      correctAnswer: String(ans),
+      acceptedAnswers: [String(ans)],
+      hint: `Thực hiện từ trái sang phải: tính ${a} + ${b} trước, rồi trừ đi ${c}!`,
+      steps: [
+        `Bước 1: ${a} + ${b} = ${a + b}.`,
+        `Bước 2: ${a + b} − ${c} = ${ans}.`,
+      ],
+    };
+  }
+
+  if (topicId === 'g2_add_sub_1000' || topicId === 'g2_add_sub_carry') {
+    const a = randInt(55, 95);
+    const x = randInt(16, 39);
+    const b = a - x;
+    return {
+      id: makeId(topicId),
+      grade: 2,
+      topicId,
+      topicTitle: topicId === 'g2_add_sub_carry' ? 'Cộng, trừ có nhớ phạm vi 100' : 'Cộng trừ phạm vi 1000 & Tìm x',
+      difficulty: 'hard',
+      prompt: `Thử thách tìm số trừ: ${a} − x = ${b}. Tìm x.`,
+      inputKind: 'number',
+      options: numericDistractors(x, 6),
+      correctAnswer: String(x),
+      acceptedAnswers: [String(x)],
+      hint: 'Muốn tìm SỐ TRỪ chưa biết, ta lấy Số bị trừ trừ đi Hiệu!',
+      steps: [
+        `x là số trừ trong phép trừ ${a} − x = ${b}.`,
+        `x = ${a} − ${b} = ${x}.`,
+        `Thử lại: ${a} − ${x} = ${b} ✓`,
+      ],
+    };
+  }
+
+  if (topicId === 'g3_geometry') {
+    const side = randInt(5, 16);
+    const perimeter = side * 4;
+    const area = side * side;
+    return {
+      id: makeId('g3_geometry'),
+      grade: 3,
+      topicId: 'g3_geometry',
+      topicTitle: 'Chu vi & Diện tích hình vuông, HCN',
+      difficulty: 'hard',
+      prompt: `Thử thách nâng cao: Một hình vuông có chu vi là ${perimeter} cm. Tính diện tích hình vuông đó.`,
+      inputKind: 'number',
+      options: numericDistractors(area, 12),
+      correctAnswer: String(area),
+      acceptedAnswers: [String(area)],
+      unit: 'cm²',
+      hint: 'Bước 1: Tìm độ dài 1 cạnh bằng cách lấy Chu vi chia 4. Bước 2: Tính diện tích = cạnh × cạnh!',
+      steps: [
+        `Độ dài một cạnh hình vuông: ${perimeter} : 4 = ${side} (cm).`,
+        `Diện tích hình vuông: ${side} × ${side} = ${area} (cm²).`,
+      ],
+      visualAid: { type: 'geometry', shape: 'square', labels: { side: `? (P = ${perimeter} cm)` } },
+    };
+  }
+
+  if (topicId === 'g4_sum_diff') {
+    const w = randInt(8, 20);
+    const diff = randInt(4, 14);
+    const l = w + diff;
+    const perimeter = (l + w) * 2;
+    return {
+      id: makeId('g4_sum_diff'),
+      grade: 4,
+      topicId: 'g4_sum_diff',
+      topicTitle: 'Tìm hai số khi biết Tổng và Hiệu',
+      difficulty: 'hard',
+      prompt: `Thử thách nâng cao: Một mảnh vườn hình chữ nhật có chu vi ${perimeter} m, chiều dài hơn chiều rộng ${diff} m. Tính chiều dài mảnh vườn.`,
+      inputKind: 'number',
+      options: numericDistractors(l, 5),
+      correctAnswer: String(l),
+      acceptedAnswers: [String(l)],
+      unit: 'm',
+      hint: 'Nhớ tính NỬA CHU VI (= tổng chiều dài và chiều rộng) bằng Chu vi : 2 trước khi áp dụng công thức Tổng – Hiệu!',
+      steps: [
+        `Nửa chu vi (tổng chiều dài và chiều rộng): ${perimeter} : 2 = ${l + w} (m).`,
+        `Chiều dài là số lớn: (${l + w} + ${diff}) : 2 = ${l} (m).`,
+      ],
+      visualAid: {
+        type: 'bar_model',
+        bars: [
+          { label: 'Chiều dài', valueText: '?', ratio: 1, color: '#0D9488' },
+          { label: 'Chiều rộng', valueText: `kém ${diff} m`, ratio: w / l, color: '#F59E0B' },
+        ],
+        totalLabel: `Nửa chu vi = ${l + w} m`,
+        diffLabel: `Hiệu = ${diff} m`,
+      },
+    };
+  }
+
+  if (topicId === 'g5_percent') {
+    const pct = pick([20, 25, 40, 50]);
+    const whole = pick([60, 80, 100, 120, 200]);
+    const part = (whole * pct) / 100;
+    return {
+      id: makeId('g5_percent'),
+      grade: 5,
+      topicId: 'g5_percent',
+      topicTitle: 'Tỉ số phần trăm',
+      difficulty: 'hard',
+      prompt: `Thử thách nâng cao: Biết ${pct}% của một số là ${part}. Tìm số đó.`,
+      inputKind: 'number',
+      options: numericDistractors(whole, 20),
+      correctAnswer: String(whole),
+      acceptedAnswers: [String(whole)],
+      hint: `Muốn tìm một số khi biết ${pct}% của nó là ${part}, ta lấy ${part} : ${pct} × 100!`,
+      steps: [
+        `Tính 1% của số đó: ${part} : ${pct} = ${formatVnDecimal(part / pct)}.`,
+        `Số cần tìm (100%): ${formatVnDecimal(part / pct)} × 100 = ${whole}.`,
+      ],
+      visualAid: { type: 'percent_grid', percent: pct },
+    };
+  }
+
+  return null;
+}
+
 // ==================== DISPATCHER ====================
 
 const TOPIC_GENERATORS: Record<string, () => MathQuestion> = {
@@ -1974,22 +2111,37 @@ const TOPIC_GENERATORS: Record<string, () => MathQuestion> = {
   g5_motion: genG5Motion,
 };
 
-export function generateQuestionForTopic(topicId: string): MathQuestion {
+export function generateQuestionForTopic(
+  topicId: string,
+  difficulty: Difficulty = 'medium',
+): MathQuestion {
   const gen = TOPIC_GENERATORS[topicId];
   if (!gen) {
     throw new Error(`Không tìm thấy bộ sinh câu hỏi cho chủ đề: ${topicId}`);
   }
-  return gen();
+  if (difficulty === 'hard' && randInt(0, 2) === 0) {
+    const bonus = genHardBonusForTopic(topicId);
+    if (bonus) return bonus;
+  }
+  const q = gen();
+  if (difficulty === 'easy' && q.options && q.inputKind === 'number') {
+    return { ...q, difficulty, inputKind: 'choice' };
+  }
+  return { ...q, difficulty };
 }
 
-export function generatePracticeSet(topicId: string, count = 10): MathQuestion[] {
+export function generatePracticeSet(
+  topicId: string,
+  count = 10,
+  difficulty: Difficulty = 'medium',
+): MathQuestion[] {
   const results: MathQuestion[] = [];
   const seenPrompts = new Set<string>();
   let guard = 0;
 
   while (results.length < count && guard < count * 8) {
     guard += 1;
-    const q = generateQuestionForTopic(topicId);
+    const q = generateQuestionForTopic(topicId, difficulty);
     if (!seenPrompts.has(q.prompt) || guard > count * 4) {
       seenPrompts.add(q.prompt);
       results.push(q);
@@ -2005,10 +2157,10 @@ export function generateExamSet(grade: GradeLevel, count = 12): MathQuestion[] {
 
   for (let i = 0; i < count; i++) {
     const topic = topics[i % topics.length];
-    let q = generateQuestionForTopic(topic.id);
+    let q = generateQuestionForTopic(topic.id, 'medium');
     let tries = 0;
     while (seenPrompts.has(q.prompt) && tries < 6) {
-      q = generateQuestionForTopic(topic.id);
+      q = generateQuestionForTopic(topic.id, 'medium');
       tries += 1;
     }
     seenPrompts.add(q.prompt);
@@ -2022,7 +2174,8 @@ export function generateWeakTopicsReviewSet(topicIds: string[], count = 10): Mat
   if (validIds.length === 0) return [];
   const results: MathQuestion[] = [];
   for (let i = 0; i < count; i++) {
-    results.push(generateQuestionForTopic(validIds[i % validIds.length]));
+    results.push(generateQuestionForTopic(validIds[i % validIds.length], 'medium'));
   }
   return shuffle(results);
 }
+

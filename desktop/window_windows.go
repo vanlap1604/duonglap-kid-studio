@@ -9,33 +9,169 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+	"unsafe"
 
 	"github.com/jchv/go-webview2"
+	"golang.org/x/sys/windows"
 )
 
+var (
+	user32                        = windows.NewLazySystemDLL("user32.dll")
+	procSetProcessDpiAware        = user32.NewProc("SetProcessDPIAware")
+	procSetProcessDpiAwareContext = user32.NewProc("SetProcessDpiAwarenessContext")
+	procSystemParametersInfoW     = user32.NewProc("SystemParametersInfoW")
+	procSetWindowPos              = user32.NewProc("SetWindowPos")
+	procShowWindow                = user32.NewProc("ShowWindow")
+	procIsZoomed                  = user32.NewProc("IsZoomed")
+	procPostMessageW              = user32.NewProc("PostMessageW")
+)
+
+const (
+	spiGetWorkArea = 0x0030
+	swMaximize     = 3
+	swMinimize     = 6
+	swRestore      = 9
+	swpNoZOrder    = 0x0004
+	swpShowWindow  = 0x0040
+	wmClose        = 0x0010
+)
+
+type winRect struct {
+	Left   int32
+	Top    int32
+	Right  int32
+	Bottom int32
+}
+
+type win32WindowController struct {
+	w    webview2.WebView
+	hwnd uintptr
+}
+
+func (c *win32WindowController) Minimize() {
+	c.w.Dispatch(func() {
+		_, _, _ = procShowWindow.Call(c.hwnd, swMinimize)
+	})
+}
+
+func (c *win32WindowController) IsMaximized() bool {
+	r, _, _ := procIsZoomed.Call(c.hwnd)
+	return r != 0
+}
+
+func (c *win32WindowController) ToggleMaximize() bool {
+	wasZoomed := c.IsMaximized()
+	targetCmd := uintptr(swMaximize)
+	if wasZoomed {
+		targetCmd = uintptr(swRestore)
+	}
+	c.w.Dispatch(func() {
+		_, _, _ = procShowWindow.Call(c.hwnd, targetCmd)
+	})
+	return !wasZoomed
+}
+
+func (c *win32WindowController) Close() {
+	c.w.Dispatch(func() {
+		_, _, _ = procPostMessageW.Call(c.hwnd, wmClose, 0, 0)
+	})
+}
+
+func enableDpiAwareness() {
+	// Try Per-Monitor Aware V2 (-4) first for crisp rendering on 125%/150% Windows laptops.
+	if err := procSetProcessDpiAwareContext.Find(); err == nil {
+		dpiContextPerMonitorAwareV2 := ^uintptr(3) // (DPI_AWARENESS_CONTEXT)-4
+		r, _, _ := procSetProcessDpiAwareContext.Call(dpiContextPerMonitorAwareV2)
+		if r != 0 {
+			return
+		}
+	}
+	if err := procSetProcessDpiAware.Find(); err == nil {
+		_, _, _ = procSetProcessDpiAware.Call()
+	}
+}
+
+func getWorkArea() (left, top, width, height int) {
+	var rc winRect
+	r, _, _ := procSystemParametersInfoW.Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&rc)), 0)
+	if r != 0 && rc.Right > rc.Left && rc.Bottom > rc.Top {
+		return int(rc.Left), int(rc.Top), int(rc.Right - rc.Left), int(rc.Bottom - rc.Top)
+	}
+	return 0, 0, 1280, 720
+}
+
+func clampInt(val, minVal, maxVal int) int {
+	if maxVal < minVal {
+		return maxVal
+	}
+	if val < minVal {
+		return minVal
+	}
+	if val > maxVal {
+		return maxVal
+	}
+	return val
+}
+
 func openDesktopWindow(url string) {
-	// Primary: Native Windows desktop window powered by WebView2 (no browser bar, no install)
+	enableDpiAwareness()
+
+	workLeft, workTop, workW, workH := getWorkArea()
+	// Fit comfortably inside the user's screen (never larger than the usable work area)
+	maxW := workW - 36
+	maxH := workH - 36
+	if maxW < 640 {
+		maxW = workW
+	}
+	if maxH < 480 {
+		maxH = workH
+	}
+	winW := clampInt(int(float64(workW)*0.84), 760, min(1100, maxW))
+	winH := clampInt(int(float64(workH)*0.86), 540, min(700, maxH))
+
+	// Center: false avoids go-webview2's unsigned subtraction underflow on small/scaled screens.
+	// We center precisely inside the Windows work area right after creation.
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug:     false,
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
 			Title:  "DuongLap Kid Studio — Học Toán Tiểu Học",
-			Width:  1240,
-			Height: 820,
+			Width:  uint(winW),
+			Height: uint(winH),
 			IconId: 1,
-			Center: true,
+			Center: false,
 		},
 	})
 	if w != nil {
 		defer w.Destroy()
-		w.SetSize(960, 660, webview2.HintMin)
+
+		hwnd := uintptr(w.Window())
+		posX := workLeft + max(0, (workW-winW)/2)
+		posY := workTop + max(0, (workH-winH)/2)
+		_, _, _ = procSetWindowPos.Call(
+			hwnd,
+			0,
+			uintptr(posX),
+			uintptr(posY),
+			uintptr(winW),
+			uintptr(winH),
+			swpNoZOrder|swpShowWindow,
+		)
+
+		minW := min(760, winW)
+		minH := min(540, winH)
+		w.SetSize(minW, minH, webview2.HintMin)
+
+		setWindowController(&win32WindowController{w: w, hwnd: hwnd})
+		defer setWindowController(nil)
+
 		w.Navigate(url)
 		w.Run()
 		return
 	}
 
 	// Fallback: Launch Microsoft Edge / Chrome in standalone --app window mode
-	if openBrowserAppMode(url) {
+	if openBrowserAppMode(url, winW, winH) {
 		return
 	}
 
@@ -43,13 +179,12 @@ func openDesktopWindow(url string) {
 	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	_ = cmd.Start()
-	// Keep local server alive while user studies
 	for {
 		time.Sleep(time.Hour)
 	}
 }
 
-func openBrowserAppMode(url string) bool {
+func openBrowserAppMode(url string, winW, winH int) bool {
 	candidates := []string{
 		filepath.Join(os.Getenv("ProgramFiles(x86)"), "Microsoft", "Edge", "Application", "msedge.exe"),
 		filepath.Join(os.Getenv("ProgramFiles"), "Microsoft", "Edge", "Application", "msedge.exe"),
@@ -66,7 +201,7 @@ func openBrowserAppMode(url string) bool {
 				bin,
 				fmt.Sprintf("--app=%s", url),
 				fmt.Sprintf("--user-data-dir=%s", userDataDir),
-				"--window-size=1240,820",
+				fmt.Sprintf("--window-size=%d,%d", winW, winH),
 				"--disable-extensions",
 			)
 			if err := cmd.Start(); err == nil {

@@ -18,6 +18,32 @@ const dataFileName = "duonglap-math-data.json"
 
 var fileMu sync.Mutex
 
+// WindowController exposes native window actions (minimize, maximize/restore, close)
+// to the embedded UI so controls work cleanly even on compact Windows laptops.
+type WindowController interface {
+	Minimize()
+	ToggleMaximize() bool
+	IsMaximized() bool
+	Close()
+}
+
+var (
+	windowCtrlMu sync.RWMutex
+	windowCtrl   WindowController
+)
+
+func setWindowController(ctrl WindowController) {
+	windowCtrlMu.Lock()
+	windowCtrl = ctrl
+	windowCtrlMu.Unlock()
+}
+
+func getWindowController() WindowController {
+	windowCtrlMu.RLock()
+	defer windowCtrlMu.RUnlock()
+	return windowCtrl
+}
+
 // resolveDataPath stores progress right next to the portable .exe so kids can
 // carry the app on a USB drive; falls back to user config dir if read-only.
 func resolveDataPath() string {
@@ -25,7 +51,6 @@ func resolveDataPath() string {
 	if err == nil {
 		exeDir := filepath.Dir(exePath)
 		candidate := filepath.Join(exeDir, dataFileName)
-		// Test writability by checking if file exists & writable or temp probe succeeds
 		if isDirWritable(exeDir) {
 			return candidate
 		}
@@ -60,11 +85,54 @@ func startLocalServer(dataPath string) (string, *http.Server, error) {
 
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		ctrl := getWindowController()
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"ok":       true,
-			"mode":     "desktop",
-			"dataPath": dataPath,
+			"ok":                true,
+			"mode":              "desktop",
+			"dataPath":          dataPath,
+			"hasWindowControls": ctrl != nil,
+			"maximized":         ctrl != nil && ctrl.IsMaximized(),
 		})
+	})
+
+	mux.HandleFunc("/api/window/minimize", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if ctrl := getWindowController(); ctrl != nil {
+			ctrl.Minimize()
+		}
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+
+	mux.HandleFunc("/api/window/toggle-maximize", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		maximized := false
+		if ctrl := getWindowController(); ctrl != nil {
+			maximized = ctrl.ToggleMaximize()
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":        true,
+			"maximized": maximized,
+		})
+	})
+
+	mux.HandleFunc("/api/window/close", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+		if ctrl := getWindowController(); ctrl != nil {
+			ctrl.Close()
+		}
 	})
 
 	mux.HandleFunc("/api/state", func(w http.ResponseWriter, r *http.Request) {
@@ -123,7 +191,6 @@ func startLocalServer(dataPath string) (string, *http.Server, error) {
 		if cleanPath == "" || cleanPath == "." {
 			cleanPath = "index.html"
 		}
-		// Serve existing static asset or fall back to index.html for SPA routes
 		if _, err := fs.Stat(webFS, cleanPath); err != nil {
 			indexBytes, readErr := fs.ReadFile(webFS, "index.html")
 			if readErr != nil {

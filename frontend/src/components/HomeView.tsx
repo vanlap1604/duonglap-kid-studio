@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import {
   AlertCircle,
+  BarChart3,
   BookOpen,
   Box,
   Calculator,
@@ -18,7 +19,6 @@ import {
   Square,
   Timer,
   Triangle,
-  BarChart3,
 } from 'lucide-react';
 import { GRADES, getGradeInfo, getTopicsByGrade } from '../engine/curriculum';
 import { getLevelInfo } from '../engine/gamification';
@@ -27,15 +27,17 @@ import { MascotOwl } from './Avatars';
 
 interface HomeViewProps {
   profile: StudentProfile;
+  todayStudySec: number;
   selectedGrade: GradeLevel;
   onSelectGrade: (grade: GradeLevel) => void;
-  onStartTopic: (topic: TopicDefinition) => void;
+  onOpenTopicDetail: (topic: TopicDefinition) => void;
+  onQuickStartTopic: (topic: TopicDefinition) => void;
   onStartExam: (grade: GradeLevel) => void;
   onStartWeakReview: (topicIds: string[]) => void;
 }
 
 function TopicIcon({ name }: { name: string }) {
-  const props = { size: 24, strokeWidth: 2.2 };
+  const props = { size: 22, strokeWidth: 2.2 };
   switch (name) {
     case 'scale':
       return <Scale {...props} />;
@@ -76,9 +78,11 @@ function TopicIcon({ name }: { name: string }) {
 
 export function HomeView({
   profile,
+  todayStudySec,
   selectedGrade,
   onSelectGrade,
-  onStartTopic,
+  onOpenTopicDetail,
+  onQuickStartTopic,
   onStartExam,
   onStartWeakReview,
 }: HomeViewProps) {
@@ -86,7 +90,11 @@ export function HomeView({
   const gradeInfo = getGradeInfo(selectedGrade);
   const topics = getTopicsByGrade(selectedGrade);
 
-  // Detect weak topics in currently selected grade (attempted >= 3 and accuracy < 75%)
+  const todayMin = Math.floor(todayStudySec / 60);
+  const todayRemSec = todayStudySec % 60;
+  const goalMin = profile.dailyStudyGoalMin || 20;
+  const studyGoalPct = Math.min(100, Math.round((todayStudySec / (goalMin * 60)) * 100));
+
   const weakTopics = topics.filter((t) => {
     const st = profile.topicStats[t.id];
     return st && st.attempted >= 3 && st.correct / st.attempted < 0.75;
@@ -94,22 +102,38 @@ export function HomeView({
 
   return (
     <div>
-      {/* Hero Banner */}
+      {/* Compact Hero Banner */}
       <section className="hero-grid">
         <div className="card hero-welcome">
-          <MascotOwl mood="happy" size={86} />
-          <div style={{ flex: 1 }}>
+          <MascotOwl mood="happy" size={72} />
+          <div style={{ flex: 1, minWidth: 0 }}>
             <h1>Chào {profile.name}! Hôm nay con muốn học gì?</h1>
             <p>
-              Danh hiệu: <strong>Cấp {level.level} — {level.title}</strong> • Chọn một chủ đề bên dưới để chinh phục sao vàng nhé!
+              <strong>Cấp {level.level} — {level.title}</strong> ({profile.xp}/{level.nextXp} XP)
             </p>
-            <div className="level-bar-wrap">
-              <div className="level-bar-meta">
-                <span>Kinh nghiệm: {profile.xp} XP</span>
-                <span>Mục tiêu cấp tiếp theo: {level.nextXp} XP</span>
+            <div className="hero-bars-grid">
+              <div className="level-bar-wrap">
+                <div className="level-bar-meta">
+                  <span>Kinh nghiệm (XP)</span>
+                  <span>{level.progressPercent}%</span>
+                </div>
+                <div className="progress-track" style={{ height: 9 }}>
+                  <div className="progress-fill" style={{ width: `${level.progressPercent}%` }} />
+                </div>
               </div>
-              <div className="progress-track">
-                <div className="progress-fill" style={{ width: `${level.progressPercent}%` }} />
+              <div className="level-bar-wrap">
+                <div className="level-bar-meta" style={{ color: studyGoalPct >= 100 ? 'var(--emerald-600)' : 'var(--sky-600)' }}>
+                  <span>
+                    ⏱ Thời gian học hôm nay: {todayMin}p {todayRemSec < 10 ? `0${todayRemSec}` : todayRemSec}s
+                  </span>
+                  <span>Mục tiêu {goalMin}p</span>
+                </div>
+                <div className="progress-track" style={{ height: 9 }}>
+                  <div
+                    className={`progress-fill ${studyGoalPct >= 100 ? 'emerald' : 'sky'}`}
+                    style={{ width: `${studyGoalPct}%` }}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -119,16 +143,16 @@ export function HomeView({
           <div>
             <h2>Thi thử tính giờ — {gradeInfo.title}</h2>
             <p>
-              Tổng hợp <strong>{gradeInfo.examQuestions} câu hỏi</strong> đa dạng từ tất cả các chủ đề {gradeInfo.title} trong{' '}
-              <strong>{gradeInfo.examMinutes} phút</strong>. Hoàn thành để nhận thưởng sao đôi!
+              Tổng hợp <strong>{gradeInfo.examQuestions} câu hỏi</strong> các chủ đề {gradeInfo.title} trong{' '}
+              <strong>{gradeInfo.examMinutes} phút</strong>.
             </p>
           </div>
           <button
             id="btn-start-exam"
-            className="btn btn-coral btn-lg"
+            className="btn btn-coral"
             onClick={() => onStartExam(selectedGrade)}
           >
-            <Timer size={20} />
+            <Timer size={18} />
             <span>Bắt đầu thi thử {gradeInfo.title}</span>
           </button>
         </div>
@@ -138,7 +162,7 @@ export function HomeView({
       {weakTopics.length > 0 && (
         <div className="weak-alert-banner">
           <div className="weak-alert-text">
-            <AlertCircle size={22} color="#D97706" />
+            <AlertCircle size={20} color="#D97706" />
             <span>
               Cú Mèo gợi ý ôn lại {weakTopics.length} chủ đề cần củng cố:{' '}
               <strong>{weakTopics.map((t) => t.shortTitle).join(', ')}</strong>
@@ -216,30 +240,41 @@ export function HomeView({
                       <p>{topic.description}</p>
                     </div>
                   </div>
-                  <div style={{ marginTop: 12 }}>
+                  <div style={{ marginTop: 10 }}>
                     <span className="topic-formula-chip">{topic.sampleFormula}</span>
                   </div>
                 </div>
 
                 <div className="topic-card-footer">
                   <div className="topic-mastery-row">
-                    <span>{attempted > 0 ? `Đã làm ${attempted} câu` : '10 câu tự động sinh mới'}</span>
+                    <span>{attempted > 0 ? `Đã làm ${attempted} câu` : 'Bài giảng chi tiết + bài tập'}</span>
                     <span className={`badge-pill ${statusClass}`}>{statusText}</span>
                   </div>
-                  <div className="progress-track" style={{ height: 8 }}>
+                  <div className="progress-track" style={{ height: 7 }}>
                     <div
                       className={`progress-fill ${statusClass === 'mastered' ? 'emerald' : statusClass === 'weak' ? 'amber' : ''}`}
                       style={{ width: `${attempted === 0 ? 0 : Math.max(10, accuracy)}%` }}
                     />
                   </div>
-                  <button
-                    id={`btn-topic-${topic.id}`}
-                    className="btn btn-primary"
-                    onClick={() => onStartTopic(topic)}
-                  >
-                    <Play size={17} fill="currentColor" />
-                    <span>Luyện tập ngay</span>
-                  </button>
+                  <div className="topic-btn-row">
+                    <button
+                      id={`btn-topic-${topic.id}`}
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1 }}
+                      onClick={() => onOpenTopicDetail(topic)}
+                    >
+                      <BookOpen size={16} />
+                      <span>Học chi tiết & Luyện tập</span>
+                    </button>
+                    <button
+                      id={`btn-quick-${topic.id}`}
+                      className="btn btn-secondary btn-sm"
+                      title="Vào làm nhanh 10 câu ngay"
+                      onClick={() => onQuickStartTopic(topic)}
+                    >
+                      <Play size={15} fill="currentColor" />
+                    </button>
+                  </div>
                 </div>
               </article>
             );

@@ -1,5 +1,7 @@
 export type GradeLevel = 1 | 2 | 3 | 4 | 5;
 
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
 export type InputKind = 'choice' | 'number' | 'fraction' | 'compare';
 
 export type VisualAid =
@@ -92,11 +94,26 @@ export interface TopicDefinition {
   sampleFormula: string;
 }
 
+export interface WorkedExample {
+  problem: string;
+  steps: string[];
+  answer: string;
+}
+
+export interface TopicLessonGuide {
+  topicId: string;
+  objectives: string[];
+  keyPoints: { title: string; detail: string; formula?: string }[];
+  examples: WorkedExample[];
+  tips: string[];
+}
+
 export interface MathQuestion {
   id: string;
   grade: GradeLevel;
   topicId: string;
   topicTitle: string;
+  difficulty?: Difficulty;
   prompt: string;
   subPrompt?: string;
   inputKind: InputKind;
@@ -127,6 +144,7 @@ export interface StudySessionRecord {
   timestamp: string;
   mode: 'practice' | 'exam' | 'review';
   grade: GradeLevel;
+  difficulty?: Difficulty;
   topicId?: string;
   topicTitle: string;
   totalQuestions: number;
@@ -152,6 +170,12 @@ export interface StudentProfile {
   streakDays: number;
   lastStudyDate?: string; // YYYY-MM-DD
   studyDates: string[];   // Unique YYYY-MM-DD dates studied
+  /** Daily study time in seconds keyed by YYYY-MM-DD */
+  studyTimeByDate: Record<string, number>;
+  /** Parent-configured daily study goal in minutes */
+  dailyStudyGoalMin: number;
+  /** Whether to show an eye-rest reminder when daily goal is reached */
+  studyReminderEnabled: boolean;
   bestCombo: number;
   perfectSessions: number;
   examsCompleted: number;
@@ -165,6 +189,8 @@ export interface AppState {
   activeProfileId: string;
   soundEnabled: boolean;
   parentGateEnabled: boolean;
+  /** UI zoom percentage: 85, 95, 100, 110 */
+  uiScale: number;
   profiles: StudentProfile[];
 }
 
