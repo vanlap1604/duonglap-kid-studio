@@ -598,5 +598,169 @@ export function VisualAid({ aid, revealed = false }: { aid: VisualAidType; revea
         </svg>
       );
     }
+
+    case 'points_in_out': {
+      return (
+        <svg width="320" height="175" viewBox="0 0 320 175" aria-label="Điểm ở trong và ở ngoài hình">
+          {aid.shape === 'circle' && (
+            <circle cx="160" cy="88" r="60" fill="#CCFBF1" stroke="#0D9488" strokeWidth="3.2" />
+          )}
+          {aid.shape === 'square' && (
+            <rect x="102" y="30" width="116" height="116" rx="4" fill="#E0F2FE" stroke="#0284C7" strokeWidth="3.2" />
+          )}
+          {aid.shape === 'triangle' && (
+            <polygon points="160,18 82,152 238,152" fill="#FEF3C7" stroke="#D97706" strokeWidth="3.2" strokeLinejoin="round" />
+          )}
+          {aid.points.map((pt) => (
+            <g key={pt.label}>
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r="6"
+                fill={revealed ? (pt.inside ? '#16A34A' : '#EA580C') : '#1E293B'}
+                stroke="#FFFFFF"
+                strokeWidth="2"
+              />
+              <text
+                x={pt.x + 11}
+                y={pt.y - 6}
+                fontSize="15"
+                fontWeight="900"
+                fill="#1E293B"
+              >
+                {pt.label}
+              </text>
+            </g>
+          ))}
+        </svg>
+      );
+    }
+
+    case 'ruler_segment': {
+      const maxCm = 12;
+      const startX = 28;
+      const pxPerCm = 34;
+      const segX1 = startX + aid.startCm * pxPerCm;
+      const segX2 = startX + aid.endCm * pxPerCm;
+      const leftLabel = aid.segmentName[0] ?? 'A';
+      const rightLabel = aid.segmentName[1] ?? 'B';
+
+      return (
+        <svg width="100%" viewBox="0 0 470 132" style={{ maxWidth: 470 }} aria-label={`Đo đoạn thẳng ${aid.segmentName} bằng thước cm`}>
+          {/* Dashed alignment guides */}
+          <line x1={segX1} y1={36} x2={segX1} y2={62} stroke="#0D9488" strokeWidth="1.8" strokeDasharray="4 3" />
+          <line x1={segX2} y1={36} x2={segX2} y2={62} stroke="#0D9488" strokeWidth="1.8" strokeDasharray="4 3" />
+
+          {/* Line segment AB */}
+          <line x1={segX1} y1={34} x2={segX2} y2={34} stroke="#0D9488" strokeWidth="5" strokeLinecap="round" />
+          <circle cx={segX1} cy={34} r="5.5" fill="#EA580C" />
+          <circle cx={segX2} cy={34} r="5.5" fill="#EA580C" />
+          <text x={segX1} y={19} textAnchor="middle" fontSize="15" fontWeight="900" fill="#0F766E">
+            {leftLabel}
+          </text>
+          <text x={segX2} y={19} textAnchor="middle" fontSize="15" fontWeight="900" fill="#0F766E">
+            {rightLabel}
+          </text>
+
+          {/* Yellow classroom ruler */}
+          <rect x="14" y="62" width={maxCm * pxPerCm + 32} height="54" rx="8" fill="#FEF08A" stroke="#CA8A04" strokeWidth="2.5" />
+          {Array.from({ length: maxCm * 2 + 1 }, (_, i) => {
+            const isWhole = i % 2 === 0;
+            const cm = i / 2;
+            const x = startX + cm * pxPerCm;
+            return (
+              <g key={i}>
+                <line
+                  x1={x}
+                  y1={62}
+                  x2={x}
+                  y2={isWhole ? 84 : 74}
+                  stroke="#713F12"
+                  strokeWidth={isWhole ? '2.2' : '1.4'}
+                />
+                {isWhole && (
+                  <text x={x} y={104} textAnchor="middle" fontSize="13" fontWeight="800" fill="#713F12">
+                    {cm}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          <text x={startX + maxCm * pxPerCm + 16} y={104} fontSize="11" fontWeight="800" fill="#854D0E">
+            cm
+          </text>
+        </svg>
+      );
+    }
+
+    case 'weekday_strip': {
+      const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {days.map((d, idx) => {
+              const isToday = idx === aid.highlightIndex;
+              return (
+                <div
+                  key={d}
+                  style={{
+                    padding: '8px 11px',
+                    borderRadius: 12,
+                    border: `2px solid ${isToday ? '#0D9488' : '#E8DEC8'}`,
+                    background: isToday ? '#CCFBF1' : '#FFFFFF',
+                    color: isToday ? '#0F766E' : '#334155',
+                    fontWeight: 800,
+                    fontSize: '0.84rem',
+                    textAlign: 'center',
+                    minWidth: 62,
+                  }}
+                >
+                  <div>{d}</div>
+                  {isToday && (
+                    <div style={{ fontSize: '0.7rem', color: '#0D9488', marginTop: 2 }}>
+                      {aid.questionTag ?? 'Hôm nay'}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748B' }}>
+            1 tuần lễ có 7 ngày (từ Thứ 2 đến Chủ Nhật)
+          </div>
+        </div>
+      );
+    }
+
+    case 'number_cards': {
+      const colors = ['#CCFBF1', '#FEF3C7', '#E0F2FE', '#FFEDD5', '#DCFCE7'];
+      const borders = ['#0D9488', '#D97706', '#0284C7', '#EA580C', '#16A34A'];
+      return (
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {aid.numbers.map((n, idx) => (
+            <div
+              key={`${n}_${idx}`}
+              style={{
+                minWidth: 66,
+                height: 66,
+                padding: '0 14px',
+                borderRadius: 16,
+                background: colors[idx % colors.length],
+                border: `3px solid ${borders[idx % borders.length]}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.65rem',
+                fontWeight: 900,
+                color: '#1E293B',
+                boxShadow: '0 3px 0 rgba(15,23,42,0.12)',
+              }}
+            >
+              {n}
+            </div>
+          ))}
+        </div>
+      );
+    }
   }
 }

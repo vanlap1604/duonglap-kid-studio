@@ -33,8 +33,8 @@ describe('Math Question Generator (Grades 1–5)', () => {
       }
     }
   });
-  it('covers all 25 curriculum topics with valid questions, hints, steps, and answers', () => {
-    expect(TOPICS).toHaveLength(25);
+  it('covers all 32 curriculum topics with valid questions, hints, steps, and answers', () => {
+    expect(TOPICS).toHaveLength(32);
 
     for (const topic of TOPICS) {
       for (let i = 0; i < 20; i++) {

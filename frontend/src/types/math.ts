@@ -81,6 +81,26 @@ export type VisualAid =
       distanceText: string;
       speedText: string;
       timeText: string;
+    }
+  | {
+      type: 'points_in_out';
+      shape: 'circle' | 'square' | 'triangle';
+      points: { label: string; x: number; y: number; inside: boolean }[];
+    }
+  | {
+      type: 'ruler_segment';
+      segmentName: string;
+      startCm: number;
+      endCm: number;
+    }
+  | {
+      type: 'weekday_strip';
+      highlightIndex: number; // 0 = Thứ 2 ... 6 = Chủ Nhật
+      questionTag?: string;
+    }
+  | {
+      type: 'number_cards';
+      numbers: number[];
     };
 
 export interface TopicDefinition {

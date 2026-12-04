@@ -180,103 +180,161 @@ export function checkAnswer(question: MathQuestion, userInput: string): boolean 
   return false;
 }
 
-// ==================== GRADE 1 GENERATORS ====================
+// ==================== GRADE 1 GENERATORS (12 CHUYÊN ĐỀ) ====================
 
-function genG1Count(): MathQuestion {
-  const items: { key: 'apple' | 'star' | 'balloon' | 'cookie'; label: string }[] = [
-    { key: 'apple', label: 'quả táo' },
-    { key: 'star', label: 'ngôi sao' },
-    { key: 'balloon', label: 'quả bóng bay' },
-    { key: 'cookie', label: 'chiếc bánh quy' },
+// 1.1 Hình vuông, hình tròn và hình tam giác
+function genG1_1Shapes(): MathQuestion {
+  const shapes: {
+    key: 'triangle' | 'square' | 'rectangle' | 'circle';
+    name: string;
+    objectExample: string;
+    sides: number;
+    hint: string;
+    explain: string;
+    color: string;
+  }[] = [
+    {
+      key: 'triangle',
+      name: 'Hình tam giác',
+      objectExample: 'biển báo giao thông hình 3 góc nhọn',
+      sides: 3,
+      hint: 'Hãy đếm xem hình có mấy cạnh thẳng và mấy đỉnh nhọn nhé!',
+      explain: 'Hình có 3 cạnh thẳng và 3 đỉnh nhọn là hình tam giác.',
+      color: '#F97316',
+    },
+    {
+      key: 'square',
+      name: 'Hình vuông',
+      objectExample: 'viên gạch hoa 4 cạnh bằng nhau',
+      sides: 4,
+      hint: 'Hình có 4 cạnh thẳng dài bằng nhau và 4 góc vuông.',
+      explain: 'Hình có 4 cạnh dài bằng nhau và 4 góc vuông là hình vuông.',
+      color: '#0D9488',
+    },
+    {
+      key: 'circle',
+      name: 'Hình tròn',
+      objectExample: 'bánh xe đạp hoặc mặt đồng hồ',
+      sides: 0,
+      hint: 'Hình có đường cong tròn khép kín, không có góc nhọn nào.',
+      explain: 'Hình tròn được bao quanh bởi đường cong tròn đều và không có cạnh thẳng.',
+      color: '#EAB308',
+    },
+    {
+      key: 'rectangle',
+      name: 'Hình chữ nhật',
+      objectExample: 'quyển vở học sinh hoặc mặt bảng lớp',
+      sides: 4,
+      hint: 'Hình có 2 cạnh dài bằng nhau và 2 cạnh ngắn bằng nhau.',
+      explain: 'Hình có 4 góc vuông, 2 cạnh dài và 2 cạnh ngắn là hình chữ nhật.',
+      color: '#0284C7',
+    },
   ];
-  const item = pick(items);
-  const variant = randInt(0, 1);
+
+  const variant = randInt(0, 2);
+  const target = pick(shapes);
 
   if (variant === 0) {
-    const count = randInt(5, 18);
     return {
-      id: makeId('g1_count'),
+      id: makeId('g1_1_shapes'),
       grade: 1,
-      topicId: 'g1_count',
-      topicTitle: 'Đếm số trong phạm vi 20',
-      prompt: `Trong hình có tất cả bao nhiêu ${item.label}?`,
+      topicId: 'g1_1_shapes',
+      topicTitle: '1.1 Hình vuông, hình tròn và hình tam giác',
+      prompt: 'Quan sát hình vẽ dưới đây. Đây là hình gì?',
       inputKind: 'choice',
-      options: numericDistractors(count, 3),
-      correctAnswer: String(count),
-      acceptedAnswers: [String(count)],
-      unit: item.label,
-      hint: 'Con hãy đếm từng hàng từ trái sang phải, mỗi hàng tối đa 5 hình để khỏi bị nhầm nhé!',
-      steps: [
-        `Đếm theo từng nhóm 5 hình rồi cộng phần còn lại.`,
-        count > 10
-          ? `Có 1 nhóm 10 và thêm ${count - 10} ${item.label}, nên tất cả có ${count} ${item.label}.`
-          : `Đếm lần lượt từ 1 đến ${count}: có tất cả ${count} ${item.label}.`,
-      ],
-      visualAid: { type: 'counting', count, item: item.key },
+      options: shuffle(shapes.map((s) => s.name)),
+      correctAnswer: target.name,
+      acceptedAnswers: [target.name],
+      hint: target.hint,
+      steps: [target.explain, `Vậy đáp án đúng là: ${target.name}.`],
+      visualAid: { type: 'shape_basic', shape: target.key, color: target.color },
     };
   }
 
-  const a = randInt(3, 9);
-  const b = randInt(2, 8);
-  const total = a + b;
+  if (variant === 1) {
+    return {
+      id: makeId('g1_1_shapes'),
+      grade: 1,
+      topicId: 'g1_1_shapes',
+      topicTitle: '1.1 Hình vuông, hình tròn và hình tam giác',
+      prompt: `Trong thực tế, "${target.objectExample}" có dạng hình gì?`,
+      inputKind: 'choice',
+      options: shuffle(shapes.map((s) => s.name)),
+      correctAnswer: target.name,
+      acceptedAnswers: [target.name],
+      hint: target.hint,
+      steps: [
+        `Liên hệ hình dáng của ${target.objectExample}.`,
+        `${target.explain} → ${target.name}.`,
+      ],
+      visualAid: { type: 'shape_basic', shape: target.key, color: target.color },
+    };
+  }
+
+  const shapeForSides = pick(shapes.filter((s) => s.key !== 'rectangle'));
   return {
-    id: makeId('g1_count'),
+    id: makeId('g1_1_shapes'),
     grade: 1,
-    topicId: 'g1_count',
-    topicTitle: 'Đếm số trong phạm vi 20',
-    prompt: `Nhóm thứ nhất có ${a} ${item.label}, nhóm thứ hai có ${b} ${item.label}. Hỏi cả hai nhóm có tất cả bao nhiêu ${item.label}?`,
+    topicId: 'g1_1_shapes',
+    topicTitle: '1.1 Hình vuông, hình tròn và hình tam giác',
+    prompt: `${shapeForSides.name} có mấy cạnh thẳng?`,
     inputKind: 'choice',
-    options: numericDistractors(total, 3),
-    correctAnswer: String(total),
-    acceptedAnswers: [String(total)],
-    unit: item.label,
-    hint: `Con lấy số ${item.label} ở nhóm 1 cộng với số ${item.label} ở nhóm 2 nhé!`,
-    steps: [
-      `Nhóm thứ nhất có ${a} ${item.label}, nhóm thứ hai có ${b} ${item.label}.`,
-      `Ta thực hiện phép cộng: ${a} + ${b} = ${total}.`,
-      `Đáp số: ${total} ${item.label}.`,
-    ],
-    visualAid: { type: 'counting', count: a, groupB: b, operator: '+', item: item.key },
+    options: shuffle(['0', '3', '4', '5']),
+    correctAnswer: String(shapeForSides.sides),
+    acceptedAnswers: [String(shapeForSides.sides)],
+    unit: 'cạnh',
+    hint: shapeForSides.hint,
+    steps: [shapeForSides.explain, `Vậy ${shapeForSides.name} có ${shapeForSides.sides} cạnh thẳng.`],
+    visualAid: { type: 'shape_basic', shape: shapeForSides.key, color: shapeForSides.color },
   };
 }
 
-function genG1Compare(): MathQuestion {
-  const variant = randInt(0, 1);
+// 1.2 Dấu lớn hơn (>), bé hơn (<) hoặc bằng nhau (=)
+function genG1_2CompareSigns(): MathQuestion {
+  const variant = randInt(0, 2);
   let leftText: string;
   let rightText: string;
   let leftVal: number;
   let rightVal: number;
 
   if (variant === 0) {
-    leftVal = randInt(5, 95);
-    rightVal = randInt(0, 3) === 0 ? leftVal : randInt(5, 95);
+    leftVal = randInt(1, 20);
+    rightVal = randInt(0, 3) === 0 ? leftVal : randInt(1, 20);
     leftText = String(leftVal);
     rightText = String(rightVal);
-  } else {
-    const a = randInt(1, 9);
-    const b = randInt(1, 9 - a + 5);
+  } else if (variant === 1) {
+    const a = randInt(1, 8);
+    const b = randInt(1, 10 - a);
     leftVal = a + b;
-    rightVal = randInt(0, 2) === 0 ? leftVal : Math.max(2, leftVal + randInt(-3, 3));
+    rightVal = randInt(0, 2) === 0 ? leftVal : Math.max(1, leftVal + randInt(-3, 3));
     leftText = `${a} + ${b}`;
+    rightText = String(rightVal);
+  } else {
+    const a = randInt(4, 10);
+    const b = randInt(1, a - 1);
+    leftVal = a - b;
+    rightVal = randInt(0, 2) === 0 ? leftVal : Math.max(0, leftVal + randInt(-2, 3));
+    leftText = `${a} − ${b}`;
     rightText = String(rightVal);
   }
 
   const symbol = leftVal > rightVal ? '>' : leftVal < rightVal ? '<' : '=';
   return {
-    id: makeId('g1_compare'),
+    id: makeId('g1_2_compare_signs'),
     grade: 1,
-    topicId: 'g1_compare',
-    topicTitle: 'So sánh số (>, <, =)',
-    prompt: `Chọn dấu thích hợp điền vào ô trống: ${leftText}  ⬜  ${rightText}`,
+    topicId: 'g1_2_compare_signs',
+    topicTitle: '1.2 Dấu lớn hơn (>), bé hơn (<), bằng nhau (=)',
+    prompt: `Điền dấu thích hợp vào ô trống: ${leftText}  ⬜  ${rightText}`,
     inputKind: 'compare',
     options: ['>', '<', '='],
     correctAnswer: symbol,
     acceptedAnswers: [symbol],
-    hint: variant === 1
-      ? `Trước tiên con hãy tính kết quả vế trái (${leftText}) rồi so sánh với ${rightText} nhé!`
-      : 'So sánh chữ số hàng chục trước; nếu hàng chục bằng nhau thì so sánh hàng đơn vị.',
+    hint:
+      variant === 0
+        ? 'Miệng cá sấu (đầu mở rộng) luôn quay về phía số LỚN HƠN, đầu nhọn chỉ về số BÉ HƠN!'
+        : `Trước tiên con hãy tính kết quả phép tính vế trái (${leftText}) rồi so sánh với ${rightText}!`,
     steps: [
-      ...(variant === 1 ? [`Tính vế trái: ${leftText} = ${leftVal}.`] : []),
+      ...(variant !== 0 ? [`Tính vế trái trước: ${leftText} = ${leftVal}.`] : []),
       `So sánh ${leftVal} và ${rightVal}: ${leftVal} ${symbol} ${rightVal}.`,
       `Vậy dấu cần điền là "${symbol}".`,
     ],
@@ -284,87 +342,542 @@ function genG1Compare(): MathQuestion {
   };
 }
 
-function genG1AddSub10(): MathQuestion {
+// 1.3 Số bé nhất, số lớn nhất
+function genG1_3MinMax(): MathQuestion {
+  const variant = randInt(0, 2);
+
+  if (variant === 0) {
+    // Classic Grade 1 milestone numbers
+    const milestones = [
+      {
+        prompt: 'Số bé nhất có 1 chữ số là số nào?',
+        ans: 0,
+        options: ['0', '1', '9', '10'],
+        hint: 'Các số có 1 chữ số là: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9.',
+        steps: ['Các số có 1 chữ số gồm từ 0 đến 9.', 'Số bé nhất trong các số đó là số 0.'],
+      },
+      {
+        prompt: 'Số lớn nhất có 1 chữ số là số nào?',
+        ans: 9,
+        options: ['8', '9', '10', '1'],
+        hint: 'Các số có 1 chữ số bắt đầu từ 0 và kết thúc ở số mấy nhỉ?',
+        steps: ['Các số có 1 chữ số gồm: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9.', 'Số lớn nhất có 1 chữ số là 9.'],
+      },
+      {
+        prompt: 'Số bé nhất có 2 chữ số là số nào?',
+        ans: 10,
+        options: ['9', '10', '11', '20'],
+        hint: 'Số đầu tiên có 2 chữ số đứng ngay sau số 9!',
+        steps: ['Các số có 2 chữ số bắt đầu từ 10 đến 99.', 'Số bé nhất có 2 chữ số là 10.'],
+      },
+      {
+        prompt: 'Số lớn nhất có 2 chữ số là số nào?',
+        ans: 99,
+        options: ['90', '98', '99', '100'],
+        hint: 'Cả hàng chục và hàng đơn vị đều là chữ số lớn nhất (số 9)!',
+        steps: ['Các số có 2 chữ số kết thúc ở 99 (số 100 đã có 3 chữ số).', 'Vậy số lớn nhất có 2 chữ số là 99.'],
+      },
+    ];
+    const m = pick(milestones);
+    return {
+      id: makeId('g1_3_min_max'),
+      grade: 1,
+      topicId: 'g1_3_min_max',
+      topicTitle: '1.3 Số bé nhất, số lớn nhất',
+      prompt: m.prompt,
+      inputKind: 'choice',
+      options: shuffle(m.options),
+      correctAnswer: String(m.ans),
+      acceptedAnswers: [String(m.ans)],
+      hint: m.hint,
+      steps: m.steps,
+    };
+  }
+
+  // Pick 4 distinct numbers and ask for max or min
+  const nums = new Set<number>();
+  while (nums.size < 4) {
+    nums.add(randInt(3, 89));
+  }
+  const arr = shuffle(Array.from(nums));
+  const askMax = variant === 1;
+  const ans = askMax ? Math.max(...arr) : Math.min(...arr);
+  const sorted = [...arr].sort((a, b) => a - b);
+
+  return {
+    id: makeId('g1_3_min_max'),
+    grade: 1,
+    topicId: 'g1_3_min_max',
+    topicTitle: '1.3 Số bé nhất, số lớn nhất',
+    prompt: askMax
+      ? `Tìm số LỚN NHẤT trong các số sau đây:`
+      : `Tìm số BÉ NHẤT trong các số sau đây:`,
+    inputKind: 'choice',
+    options: arr.map(String),
+    correctAnswer: String(ans),
+    acceptedAnswers: [String(ans)],
+    hint: askMax
+      ? 'Số có 2 chữ số luôn lớn hơn số có 1 chữ số; hãy so sánh hàng chục để tìm số lớn nhất!'
+      : 'Số có 1 chữ số bé hơn số có 2 chữ số; nếu đều có 2 chữ số thì chọn số có hàng chục bé nhất!',
+    steps: [
+      `Xếp các số theo thứ tự từ bé đến lớn: ${sorted.join(' < ')}.`,
+      askMax ? `Số lớn nhất là ${ans}.` : `Số bé nhất là ${ans}.`,
+    ],
+    visualAid: { type: 'number_cards', numbers: arr },
+  };
+}
+
+// 1.4 Điểm, điểm ở trong và ngoài hình
+function genG1_4PointsInOut(): MathQuestion {
+  const shape = pick(['circle', 'square', 'triangle'] as const);
+  const shapeName =
+    shape === 'circle' ? 'hình tròn' : shape === 'square' ? 'hình vuông' : 'hình tam giác';
+
+  const insideSlots: Record<typeof shape, { x: number; y: number }[]> = {
+    circle: [
+      { x: 140, y: 74 },
+      { x: 176, y: 102 },
+      { x: 158, y: 58 },
+    ],
+    square: [
+      { x: 132, y: 66 },
+      { x: 184, y: 112 },
+      { x: 162, y: 84 },
+    ],
+    triangle: [
+      { x: 155, y: 88 },
+      { x: 134, y: 128 },
+      { x: 182, y: 126 },
+    ],
+  };
+
+  const outsideSlots = [
+    { x: 42, y: 42 },
+    { x: 268, y: 48 },
+    { x: 46, y: 142 },
+    { x: 274, y: 138 },
+  ];
+
+  const labels = shuffle(['A', 'B', 'C', 'D']);
+  const mode = randInt(0, 2);
+
+  if (mode === 0) {
+    // 1 point inside, 3 outside -> ask which point is INSIDE
+    const inPos = pick(insideSlots[shape]);
+    const outPos = shuffle(outsideSlots).slice(0, 3);
+    const points = [
+      { label: labels[0], x: inPos.x, y: inPos.y, inside: true },
+      ...outPos.map((p, i) => ({ label: labels[i + 1], x: p.x, y: p.y, inside: false })),
+    ];
+    const ansLabel = `Điểm ${labels[0]}`;
+    return {
+      id: makeId('g1_4_points_in_out'),
+      grade: 1,
+      topicId: 'g1_4_points_in_out',
+      topicTitle: '1.4 Điểm, điểm ở trong và ngoài hình',
+      prompt: `Quan sát hình vẽ. Điểm nào nằm ở TRONG ${shapeName}?`,
+      inputKind: 'choice',
+      options: shuffle(labels.map((l) => `Điểm ${l}`)),
+      correctAnswer: ansLabel,
+      acceptedAnswers: [ansLabel, labels[0]],
+      hint: `Hãy tìm dấu chấm tròn nằm hẳn bên trong phần tô màu của ${shapeName}!`,
+      steps: [
+        `Các điểm nằm ngoài đường viền ${shapeName} là: ${labels.slice(1).join(', ')}.`,
+        `Chỉ có điểm ${labels[0]} nằm bên trong vùng màu của ${shapeName}.`,
+      ],
+      visualAid: { type: 'points_in_out', shape, points },
+    };
+  }
+
+  if (mode === 1) {
+    // 3 points inside, 1 outside -> ask which point is OUTSIDE
+    const inPos = shuffle(insideSlots[shape]).slice(0, 3);
+    const outPos = pick(outsideSlots);
+    const points = [
+      { label: labels[0], x: outPos.x, y: outPos.y, inside: false },
+      ...inPos.map((p, i) => ({ label: labels[i + 1], x: p.x, y: p.y, inside: true })),
+    ];
+    const ansLabel = `Điểm ${labels[0]}`;
+    return {
+      id: makeId('g1_4_points_in_out'),
+      grade: 1,
+      topicId: 'g1_4_points_in_out',
+      topicTitle: '1.4 Điểm, điểm ở trong và ngoài hình',
+      prompt: `Quan sát hình vẽ. Điểm nào nằm ở NGOÀI ${shapeName}?`,
+      inputKind: 'choice',
+      options: shuffle(labels.map((l) => `Điểm ${l}`)),
+      correctAnswer: ansLabel,
+      acceptedAnswers: [ansLabel, labels[0]],
+      hint: `Hãy tìm dấu chấm tròn nằm hẳn bên ngoài đường viền của ${shapeName}!`,
+      steps: [
+        `Các điểm nằm bên trong ${shapeName} là: ${labels.slice(1).join(', ')}.`,
+        `Chỉ có điểm ${labels[0]} nằm ở bên ngoài ${shapeName}.`,
+      ],
+      visualAid: { type: 'points_in_out', shape, points },
+    };
+  }
+
+  // Count how many points are inside (1, 2, or 3)
+  const insideCount = randInt(1, 3);
+  const inPos = shuffle(insideSlots[shape]).slice(0, insideCount);
+  const outPos = shuffle(outsideSlots).slice(0, 4 - insideCount);
+  const points = [
+    ...inPos.map((p, i) => ({ label: labels[i], x: p.x, y: p.y, inside: true })),
+    ...outPos.map((p, i) => ({ label: labels[insideCount + i], x: p.x, y: p.y, inside: false })),
+  ];
+  const insideNames = points.filter((p) => p.inside).map((p) => p.label);
+
+  return {
+    id: makeId('g1_4_points_in_out'),
+    grade: 1,
+    topicId: 'g1_4_points_in_out',
+    topicTitle: '1.4 Điểm, điểm ở trong và ngoài hình',
+    prompt: `Trong hình vẽ dưới đây có tất cả bao nhiêu điểm nằm ở TRONG ${shapeName}?`,
+    inputKind: 'choice',
+    options: shuffle(['1', '2', '3', '4']),
+    correctAnswer: String(insideCount),
+    acceptedAnswers: [String(insideCount)],
+    unit: 'điểm',
+    hint: `Con hãy đếm từng dấu chấm tròn nằm trong phần tô màu của ${shapeName} nhé!`,
+    steps: [
+      `Các điểm nằm ở trong ${shapeName} gồm: ${insideNames.join(', ')}.`,
+      `Đếm được tất cả ${insideCount} điểm nằm ở trong ${shapeName}.`,
+    ],
+    visualAid: { type: 'points_in_out', shape, points },
+  };
+}
+
+// 1.5 Đoạn thẳng và đo độ dài đoạn thẳng (cm)
+function genG1_5SegmentsRuler(): MathQuestion {
+  const segName = pick(['AB', 'CD', 'MN', 'PQ']);
+  const variant = randInt(0, 2);
+
+  if (variant <= 1) {
+    const length = randInt(3, 11);
+    return {
+      id: makeId('g1_5_segments_ruler'),
+      grade: 1,
+      topicId: 'g1_5_segments_ruler',
+      topicTitle: '1.5 Đoạn thẳng và đo độ dài đoạn thẳng (cm)',
+      prompt: `Quan sát thước đo bên dưới. Đoạn thẳng ${segName} dài bao nhiêu xăng-ti-mét (cm)?`,
+      inputKind: 'choice',
+      options: numericDistractors(length, 2),
+      correctAnswer: String(length),
+      acceptedAnswers: [String(length), `${length}cm`],
+      unit: 'cm',
+      hint: `Điểm ${segName[0]} đặt ở vạch số 0. Con nhìn xem điểm ${segName[1]} trùng với số mấy trên thước nhé!`,
+      steps: [
+        `Đầu bên trái (điểm ${segName[0]}) trùng đúng vạch số 0 cm.`,
+        `Đầu bên phải (điểm ${segName[1]}) trùng đúng vạch số ${length} cm.`,
+        `Vậy đoạn thẳng ${segName} dài ${length} cm.`,
+      ],
+      visualAid: { type: 'ruler_segment', segmentName: segName, startCm: 0, endCm: length },
+    };
+  }
+
+  // Add or subtract segment lengths in cm
   const isAdd = randInt(0, 1) === 0;
   if (isAdd) {
-    const a = randInt(1, 8);
-    const b = randInt(1, 10 - a);
+    const a = randInt(3, 11);
+    const b = randInt(2, 8);
     const ans = a + b;
     return {
-      id: makeId('g1_add_sub_10'),
+      id: makeId('g1_5_segments_ruler'),
       grade: 1,
-      topicId: 'g1_add_sub_10',
-      topicTitle: 'Cộng, trừ trong phạm vi 10',
-      prompt: `Tính: ${a} + ${b} = ?`,
+      topicId: 'g1_5_segments_ruler',
+      topicTitle: '1.5 Đoạn thẳng và đo độ dài đoạn thẳng (cm)',
+      prompt: `Tính độ dài: ${a} cm + ${b} cm = ? cm`,
+      inputKind: 'number',
+      options: numericDistractors(ans, 3),
+      correctAnswer: String(ans),
+      acceptedAnswers: [String(ans), `${ans}cm`],
+      unit: 'cm',
+      hint: `Cộng hai số ${a} + ${b} rồi giữ nguyên đơn vị xăng-ti-mét (cm)!`,
+      steps: [`Thực hiện phép cộng: ${a} + ${b} = ${ans}.`, `Kết quả: ${ans} cm.`],
+    };
+  }
+  const a = randInt(9, 18);
+  const b = randInt(2, 7);
+  const ans = a - b;
+  return {
+    id: makeId('g1_5_segments_ruler'),
+    grade: 1,
+    topicId: 'g1_5_segments_ruler',
+    topicTitle: '1.5 Đoạn thẳng và đo độ dài đoạn thẳng (cm)',
+    prompt: `Tính độ dài: ${a} cm − ${b} cm = ? cm`,
+    inputKind: 'number',
+    options: numericDistractors(ans, 3),
+    correctAnswer: String(ans),
+    acceptedAnswers: [String(ans), `${ans}cm`],
+    unit: 'cm',
+    hint: `Lấy ${a} trừ ${b} rồi viết kèm đơn vị cm!`,
+    steps: [`Thực hiện phép trừ: ${a} − ${b} = ${ans}.`, `Kết quả: ${ans} cm.`],
+  };
+}
+
+// 1.6 Một chục và tia số
+function genG1_6TensNumberline(): MathQuestion {
+  const variant = randInt(0, 2);
+
+  if (variant === 0) {
+    // Convert tens <-> ones
+    const tens = randInt(1, 9);
+    const toOnes = randInt(0, 1) === 0;
+    const item = pick(['quả cam', 'cái kẹo', 'quả trứng', 'bông hoa']);
+    if (toOnes) {
+      const ans = tens * 10;
+      return {
+        id: makeId('g1_6_tens_numberline'),
+        grade: 1,
+        topicId: 'g1_6_tens_numberline',
+        topicTitle: '1.6 Một chục và tia số',
+        prompt: `${tens} chục ${item} bằng bao nhiêu ${item}?`,
+        inputKind: 'choice',
+        options: numericDistractors(ans, 10),
+        correctAnswer: String(ans),
+        acceptedAnswers: [String(ans)],
+        unit: item,
+        hint: 'Nhớ quy tắc quan trọng: 1 chục = 10 đơn vị!',
+        steps: [
+          `Ta có 1 chục = 10 đơn vị.`,
+          `Vậy ${tens} chục ${item} = ${ans} ${item}.`,
+        ],
+      };
+    }
+    return {
+      id: makeId('g1_6_tens_numberline'),
+      grade: 1,
+      topicId: 'g1_6_tens_numberline',
+      topicTitle: '1.6 Một chục và tia số',
+      prompt: `${tens * 10} ${item} bằng mấy chục ${item}?`,
+      inputKind: 'choice',
+      options: numericDistractors(tens, 2),
+      correctAnswer: String(tens),
+      acceptedAnswers: [String(tens), `${tens} chục`],
+      unit: 'chục',
+      hint: `Cứ 10 đơn vị là 1 chục. Vậy ${tens * 10} gồm mấy nhóm 10?`,
+      steps: [
+        `10 đơn vị = 1 chục.`,
+        `Số ${tens * 10} gồm ${tens} chục và 0 đơn vị → ${tens} chục.`,
+      ],
+    };
+  }
+
+  if (variant === 1) {
+    // Number line predecessor / successor
+    const base = randInt(2, 9);
+    const askNext = randInt(0, 1) === 0;
+    const ans = askNext ? base + 1 : base - 1;
+    return {
+      id: makeId('g1_6_tens_numberline'),
+      grade: 1,
+      topicId: 'g1_6_tens_numberline',
+      topicTitle: '1.6 Một chục và tia số',
+      prompt: askNext
+        ? `Trên tia số, số LIỀN SAU của số ${base} là số nào?`
+        : `Trên tia số, số LIỀN TRƯỚC của số ${base} là số nào?`,
       inputKind: 'choice',
       options: numericDistractors(ans, 2, true),
       correctAnswer: String(ans),
       acceptedAnswers: [String(ans)],
-      hint: `Bắt đầu từ số ${a} trên tia số, con nhảy tiến thêm ${b} bước sang phải nhé!`,
+      hint: askNext
+        ? 'Số liền sau đứng ngay bên PHẢI trên tia số (cộng thêm 1)!'
+        : 'Số liền trước đứng ngay bên TRÁI trên tia số (bớt đi 1)!',
       steps: [
-        `Xuất phát từ số ${a} trên tia số.`,
-        `Đếm thêm ${b} đơn vị: ${Array.from({ length: b }, (_, i) => a + i + 1).join(', ')}.`,
-        `Vậy ${a} + ${b} = ${ans}.`,
+        askNext
+          ? `Muốn tìm số liền sau của ${base}, ta lấy ${base} + 1 = ${ans}.`
+          : `Muốn tìm số liền trước của ${base}, ta lấy ${base} − 1 = ${ans}.`,
+        `Quan sát trên tia số: đáp án là ${ans}.`,
       ],
-      visualAid: { type: 'number_line', min: 0, max: 10, start: a, delta: b, hideTarget: true },
+      visualAid: {
+        type: 'number_line',
+        min: 0,
+        max: 10,
+        start: base,
+        delta: askNext ? 1 : -1,
+        hideTarget: true,
+      },
     };
   }
 
-  const a = randInt(3, 10);
-  const b = randInt(1, a - 1);
-  const ans = a - b;
+  // Number line jump within 10
+  const isAdd = randInt(0, 1) === 0;
+  const a = isAdd ? randInt(2, 7) : randInt(4, 10);
+  const b = isAdd ? randInt(1, 10 - a) : randInt(1, a - 1);
+  const ans = isAdd ? a + b : a - b;
   return {
-    id: makeId('g1_add_sub_10'),
+    id: makeId('g1_6_tens_numberline'),
     grade: 1,
-    topicId: 'g1_add_sub_10',
-    topicTitle: 'Cộng, trừ trong phạm vi 10',
-    prompt: `Tính: ${a} − ${b} = ?`,
+    topicId: 'g1_6_tens_numberline',
+    topicTitle: '1.6 Một chục và tia số',
+    prompt: `Dùng tia số để tính: ${a} ${isAdd ? '+' : '−'} ${b} = ?`,
     inputKind: 'choice',
     options: numericDistractors(ans, 2, true),
     correctAnswer: String(ans),
     acceptedAnswers: [String(ans)],
-    hint: `Bắt đầu từ số ${a} trên tia số, con lùi lại ${b} bước sang trái nhé!`,
+    hint: isAdd
+      ? `Từ số ${a} trên tia số, nhảy tiến thêm ${b} bước sang phải!`
+      : `Từ số ${a} trên tia số, nhảy lùi lại ${b} bước sang trái!`,
     steps: [
-      `Xuất phát từ số ${a} trên tia số.`,
-      `Đếm lùi ${b} đơn vị: ${Array.from({ length: b }, (_, i) => a - i - 1).join(', ')}.`,
-      `Vậy ${a} − ${b} = ${ans}.`,
+      `Bắt đầu từ điểm ${a} trên tia số.`,
+      `${isAdd ? `Tiến thêm ${b} bước` : `Lùi lại ${b} bước`} sẽ dừng ở số ${ans}.`,
     ],
-    visualAid: { type: 'number_line', min: 0, max: 10, start: a, delta: -b, hideTarget: true },
+    visualAid: {
+      type: 'number_line',
+      min: 0,
+      max: 10,
+      start: a,
+      delta: isAdd ? b : -b,
+      hideTarget: true,
+    },
   };
 }
 
-function genG1AddSub100(): MathQuestion {
+// 1.7 Phép cộng thêm hàng đơn vị và phép trừ bớt đi hàng đơn vị
+function genG1_7AddSubOnes(): MathQuestion {
   const isAdd = randInt(0, 1) === 0;
+  const tens = randInt(1, 4);
+
   if (isAdd) {
-    // No carrying: tens sum <= 9, ones sum <= 9
-    const t1 = randInt(1, 6);
-    const t2 = randInt(1, 9 - t1);
-    const o1 = randInt(0, 6);
-    const o2 = randInt(0, 9 - o1);
-    const a = t1 * 10 + o1;
-    const b = t2 * 10 + o2;
-    const ans = a + b;
+    const o1 = randInt(1, 6);
+    const o2 = randInt(1, 9 - o1);
+    const a = tens * 10 + o1;
+    const ans = a + o2;
     return {
-      id: makeId('g1_add_sub_100'),
+      id: makeId('g1_7_add_sub_ones'),
       grade: 1,
-      topicId: 'g1_add_sub_100',
-      topicTitle: 'Cộng, trừ không nhớ phạm vi 100',
-      prompt: `Tính: ${a} + ${b} = ?`,
+      topicId: 'g1_7_add_sub_ones',
+      topicTitle: '1.7 Cộng thêm & trừ bớt hàng đơn vị',
+      prompt: `Tính: ${a} + ${o2} = ?`,
       inputKind: 'number',
-      options: numericDistractors(ans, 10),
+      options: numericDistractors(ans, 3),
       correctAnswer: String(ans),
       acceptedAnswers: [String(ans)],
-      hint: 'Cộng hàng đơn vị với hàng đơn vị, cộng hàng chục với hàng chục rồi ghép kết quả!',
+      hint: `Giữ nguyên ${tens} chục, lấy ${o1} đơn vị cộng thêm ${o2} đơn vị!`,
       steps: [
-        `Hàng đơn vị: ${o1} + ${o2} = ${o1 + o2}.`,
-        `Hàng chục: ${t1} chục + ${t2} chục = ${t1 + t2} chục (${(t1 + t2) * 10}).`,
-        `Ghép lại ta được: ${a} + ${b} = ${ans}.`,
+        `${a} gồm ${tens} chục và ${o1} đơn vị.`,
+        `Cộng thêm ${o2} đơn vị: ${o1} + ${o2} = ${o1 + o2} đơn vị.`,
+        `Ghép lại: ${tens} chục và ${o1 + o2} đơn vị = ${ans}.`,
       ],
-      visualAid: { type: 'place_value', a, b, operator: '+' },
+      visualAid: { type: 'place_value', a, b: o2, operator: '+' },
     };
   }
 
-  // No borrowing: t1 >= t2, o1 >= o2
+  const o1 = randInt(3, 9);
+  const o2 = randInt(1, o1 - 1);
+  const a = tens * 10 + o1;
+  const ans = a - o2;
+  return {
+    id: makeId('g1_7_add_sub_ones'),
+    grade: 1,
+    topicId: 'g1_7_add_sub_ones',
+    topicTitle: '1.7 Cộng thêm & trừ bớt hàng đơn vị',
+    prompt: `Tính: ${a} − ${o2} = ?`,
+    inputKind: 'number',
+    options: numericDistractors(ans, 3),
+    correctAnswer: String(ans),
+    acceptedAnswers: [String(ans)],
+    hint: `Giữ nguyên ${tens} chục, lấy ${o1} đơn vị bớt đi ${o2} đơn vị!`,
+    steps: [
+      `${a} gồm ${tens} chục và ${o1} đơn vị.`,
+      `Bớt đi ${o2} đơn vị: ${o1} − ${o2} = ${o1 - o2} đơn vị.`,
+      `Ghép lại: ${tens} chục và ${o1 - o2} đơn vị = ${ans}.`,
+    ],
+    visualAid: { type: 'place_value', a, b: o2, operator: '-' },
+  };
+}
+
+// 1.8 So sánh số có 2 chữ số
+function genG1_8Compare2Digit(): MathQuestion {
+  const mode = randInt(0, 2);
+  let leftVal: number;
+  let rightVal: number;
+
+  if (mode === 0) {
+    // Different tens
+    const t1 = randInt(1, 9);
+    let t2 = randInt(1, 9);
+    while (t2 === t1) t2 = randInt(1, 9);
+    leftVal = t1 * 10 + randInt(0, 9);
+    rightVal = t2 * 10 + randInt(0, 9);
+  } else if (mode === 1) {
+    // Same tens, different ones
+    const t = randInt(1, 9);
+    const o1 = randInt(0, 9);
+    let o2 = randInt(0, 9);
+    while (o2 === o1) o2 = randInt(0, 9);
+    leftVal = t * 10 + o1;
+    rightVal = t * 10 + o2;
+  } else {
+    // Equal or tricky swapped digits like 47 vs 74
+    if (randInt(0, 1) === 0) {
+      leftVal = randInt(12, 95);
+      rightVal = leftVal;
+    } else {
+      const a = randInt(2, 8);
+      let b = randInt(1, 9);
+      while (b === a) b = randInt(1, 9);
+      leftVal = a * 10 + b;
+      rightVal = b * 10 + a;
+    }
+  }
+
+  const sym = leftVal > rightVal ? '>' : leftVal < rightVal ? '<' : '=';
+  const t1 = Math.floor(leftVal / 10);
+  const t2 = Math.floor(rightVal / 10);
+
+  return {
+    id: makeId('g1_8_compare_2digit'),
+    grade: 1,
+    topicId: 'g1_8_compare_2digit',
+    topicTitle: '1.8 So sánh số có 2 chữ số',
+    prompt: `So sánh hai số có 2 chữ số: ${leftVal}  ⬜  ${rightVal}`,
+    inputKind: 'compare',
+    options: ['>', '<', '='],
+    correctAnswer: sym,
+    acceptedAnswers: [sym],
+    hint: 'So sánh chữ số hàng CHỤC trước; nếu hàng chục bằng nhau thì so sánh tiếp chữ số hàng ĐƠN VỊ!',
+    steps: [
+      `Số ${leftVal} có ${t1} chục ${leftVal % 10} đơn vị; số ${rightVal} có ${t2} chục ${rightVal % 10} đơn vị.`,
+      t1 !== t2
+        ? `So sánh hàng chục: ${t1} ${sym} ${t2} nên ${leftVal} ${sym} ${rightVal}.`
+        : `Hàng chục cùng là ${t1}, so sánh hàng đơn vị: ${leftVal % 10} ${sym} ${rightVal % 10} nên ${leftVal} ${sym} ${rightVal}.`,
+    ],
+    visualAid: { type: 'balance_scale', left: String(leftVal), right: String(rightVal) },
+  };
+}
+
+// 1.9 Phép cộng không nhớ trong phạm vi 100
+function genG1_9Add100(): MathQuestion {
+  const t1 = randInt(1, 6);
+  const t2 = randInt(1, 9 - t1);
+  const o1 = randInt(0, 7);
+  const o2 = randInt(0, 9 - o1);
+  const a = t1 * 10 + o1;
+  const b = t2 * 10 + o2;
+  const ans = a + b;
+  return {
+    id: makeId('g1_9_add_100'),
+    grade: 1,
+    topicId: 'g1_9_add_100',
+    topicTitle: '1.9 Phép cộng không nhớ trong phạm vi 100',
+    prompt: `Đặt tính rồi tính: ${a} + ${b} = ?`,
+    inputKind: 'number',
+    options: numericDistractors(ans, 10),
+    correctAnswer: String(ans),
+    acceptedAnswers: [String(ans)],
+    hint: 'Cộng hàng đơn vị với hàng đơn vị trước, rồi cộng hàng chục với hàng chục!',
+    steps: [
+      `Hàng đơn vị: ${o1} + ${o2} = ${o1 + o2}.`,
+      `Hàng chục: ${t1} chục + ${t2} chục = ${t1 + t2} chục.`,
+      `Ghép lại ta được: ${a} + ${b} = ${ans}.`,
+    ],
+    visualAid: { type: 'place_value', a, b, operator: '+' },
+  };
+}
+
+// 1.10 Phép trừ không nhớ trong phạm vi 100
+function genG1_10Sub100(): MathQuestion {
   const t1 = randInt(3, 9);
   const t2 = randInt(1, t1 - 1);
   const o1 = randInt(2, 9);
@@ -373,11 +886,11 @@ function genG1AddSub100(): MathQuestion {
   const b = t2 * 10 + o2;
   const ans = a - b;
   return {
-    id: makeId('g1_add_sub_100'),
+    id: makeId('g1_10_sub_100'),
     grade: 1,
-    topicId: 'g1_add_sub_100',
-    topicTitle: 'Cộng, trừ không nhớ phạm vi 100',
-    prompt: `Tính: ${a} − ${b} = ?`,
+    topicId: 'g1_10_sub_100',
+    topicTitle: '1.10 Phép trừ không nhớ trong phạm vi 100',
+    prompt: `Đặt tính rồi tính: ${a} − ${b} = ?`,
     inputKind: 'number',
     options: numericDistractors(ans, 10),
     correctAnswer: String(ans),
@@ -385,89 +898,193 @@ function genG1AddSub100(): MathQuestion {
     hint: 'Trừ hàng đơn vị trước, sau đó trừ hàng chục!',
     steps: [
       `Hàng đơn vị: ${o1} − ${o2} = ${o1 - o2}.`,
-      `Hàng chục: ${t1} chục − ${t2} chục = ${t1 - t2} chục (${(t1 - t2) * 10}).`,
-      `Vậy ${a} − ${b} = ${ans}.`,
+      `Hàng chục: ${t1} chục − ${t2} chục = ${t1 - t2} chục.`,
+      `Vậy ${a} − ${b} = ${ans}. (Thử lại: ${ans} + ${b} = ${a} ✓)`,
     ],
     visualAid: { type: 'place_value', a, b, operator: '-' },
   };
 }
 
-function genG1ShapesClock(): MathQuestion {
-  const isClock = randInt(0, 1) === 0;
-  if (isClock) {
+// 1.11 Xem giờ, xem thời gian và các ngày trong tuần
+function genG1_11TimeWeekdays(): MathQuestion {
+  const variant = randInt(0, 2);
+
+  if (variant === 0) {
+    // Analog clock exact hour
     const hour = randInt(1, 12);
-    const wrongHours = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((h) => h !== hour)).slice(0, 3);
+    const wrongHours = shuffle(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((h) => h !== hour),
+    ).slice(0, 3);
     const options = shuffle([hour, ...wrongHours].map((h) => `${h} giờ`));
     return {
-      id: makeId('g1_shapes_clock'),
+      id: makeId('g1_11_time_weekdays'),
       grade: 1,
-      topicId: 'g1_shapes_clock',
-      topicTitle: 'Hình phẳng & Xem giờ đúng',
+      topicId: 'g1_11_time_weekdays',
+      topicTitle: '1.11 Xem giờ, thời gian và các ngày trong tuần',
       prompt: 'Quan sát chiếc đồng hồ bên dưới. Đồng hồ đang chỉ mấy giờ?',
       inputKind: 'choice',
       options,
       correctAnswer: `${hour} giờ`,
       acceptedAnswers: [`${hour} giờ`, `${hour}g`, `${hour}:00`, String(hour)],
-      hint: 'Kim ngắn chỉ giờ, kim dài chỉ số 12 nghĩa là giờ đúng!',
+      hint: 'Kim ngắn (màu cam) chỉ giờ, kim dài (màu xanh) chỉ đúng số 12 nghĩa là giờ đúng!',
       steps: [
         'Kim dài (kim phút) đang chỉ đúng số 12.',
         `Kim ngắn (kim giờ) đang chỉ đúng số ${hour}.`,
-        `Vậy đồng hồ đang chỉ ${hour} giờ đúng.`,
+        `Vậy đồng hồ chỉ ${hour} giờ đúng.`,
       ],
       visualAid: { type: 'clock', hours: hour, minutes: 0 },
     };
   }
 
-  const shapes: {
-    key: 'triangle' | 'square' | 'rectangle' | 'circle';
-    name: string;
-    hint: string;
-    explain: string;
-    color: string;
-  }[] = [
-    {
-      key: 'triangle',
-      name: 'Hình tam giác',
-      hint: 'Hãy đếm xem hình có mấy cạnh và mấy đỉnh nhọn nhé!',
-      explain: 'Hình có 3 cạnh và 3 đỉnh là hình tam giác.',
-      color: '#F97316',
-    },
-    {
-      key: 'square',
-      name: 'Hình vuông',
-      hint: 'Hình có 4 cạnh bằng nhau và 4 góc vuông.',
-      explain: 'Hình có 4 cạnh dài bằng nhau và 4 góc vuông là hình vuông.',
-      color: '#0D9488',
-    },
-    {
-      key: 'rectangle',
-      name: 'Hình chữ nhật',
-      hint: 'Hình có 2 cạnh dài bằng nhau và 2 cạnh ngắn bằng nhau.',
-      explain: 'Hình có 4 góc vuông, 2 cạnh dài và 2 cạnh ngắn là hình chữ nhật.',
-      color: '#0284C7',
-    },
-    {
-      key: 'circle',
-      name: 'Hình tròn',
-      hint: 'Hình cong khép kín, không có góc nhọn nào giống mặt đồng hồ hoặc bánh xe.',
-      explain: 'Hình tròn được bao quanh bởi đường cong tròn đều và không có cạnh thẳng.',
-      color: '#EAB308',
-    },
-  ];
-  const target = pick(shapes);
+  const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+  if (variant === 1) {
+    const todayIdx = randInt(0, 6);
+    const askTomorrow = randInt(0, 1) === 0;
+    const ansIdx = askTomorrow ? (todayIdx + 1) % 7 : (todayIdx + 6) % 7;
+    const ans = days[ansIdx];
+    const wrong = shuffle(days.filter((d) => d !== ans)).slice(0, 3);
+    return {
+      id: makeId('g1_11_time_weekdays'),
+      grade: 1,
+      topicId: 'g1_11_time_weekdays',
+      topicTitle: '1.11 Xem giờ, thời gian và các ngày trong tuần',
+      prompt: askTomorrow
+        ? `Hôm nay là ${days[todayIdx]}. Hỏi NGÀY MAI là thứ mấy?`
+        : `Hôm nay là ${days[todayIdx]}. Hỏi HÔM QUA là thứ mấy?`,
+      inputKind: 'choice',
+      options: shuffle([ans, ...wrong]),
+      correctAnswer: ans,
+      acceptedAnswers: [ans],
+      hint: askTomorrow
+        ? 'Ngày mai là ngày đứng ngay SAU hôm nay trong tuần!'
+        : 'Hôm qua là ngày đứng ngay TRƯỚC hôm nay trong tuần!',
+      steps: [
+        'Thứ tự các ngày trong tuần: Thứ 2 → Thứ 3 → Thứ 4 → Thứ 5 → Thứ 6 → Thứ 7 → Chủ Nhật.',
+        askTomorrow
+          ? `Sau ${days[todayIdx]} là ${ans}.`
+          : `Trước ${days[todayIdx]} là ${ans}.`,
+      ],
+      visualAid: { type: 'weekday_strip', highlightIndex: todayIdx, questionTag: 'Hôm nay' },
+    };
+  }
+
+  // Week length or weekend question
+  const askCount = randInt(0, 1) === 0;
+  if (askCount) {
+    return {
+      id: makeId('g1_11_time_weekdays'),
+      grade: 1,
+      topicId: 'g1_11_time_weekdays',
+      topicTitle: '1.11 Xem giờ, thời gian và các ngày trong tuần',
+      prompt: 'Một tuần lễ có tất cả bao nhiêu ngày?',
+      inputKind: 'choice',
+      options: shuffle(['5', '6', '7', '8']),
+      correctAnswer: '7',
+      acceptedAnswers: ['7', '7 ngày'],
+      unit: 'ngày',
+      hint: 'Con hãy đếm từ Thứ 2 đến Chủ Nhật trên bảng các ngày trong tuần nhé!',
+      steps: [
+        'Các ngày trong tuần gồm: Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 và Chủ Nhật.',
+        'Đếm tất cả có đúng 7 ngày.',
+      ],
+      visualAid: { type: 'weekday_strip', highlightIndex: 0, questionTag: 'Đầu tuần' },
+    };
+  }
+
   return {
-    id: makeId('g1_shapes_clock'),
+    id: makeId('g1_11_time_weekdays'),
     grade: 1,
-    topicId: 'g1_shapes_clock',
-    topicTitle: 'Hình phẳng & Xem giờ đúng',
-    prompt: 'Hình vẽ dưới đây là hình gì?',
+    topicId: 'g1_11_time_weekdays',
+    topicTitle: '1.11 Xem giờ, thời gian và các ngày trong tuần',
+    prompt: 'Ngày liền sau ngày Chủ Nhật là thứ mấy?',
     inputKind: 'choice',
-    options: shuffle(shapes.map((s) => s.name)),
-    correctAnswer: target.name,
-    acceptedAnswers: [target.name],
-    hint: target.hint,
-    steps: [target.explain, `Đáp án đúng là: ${target.name}.`],
-    visualAid: { type: 'shape_basic', shape: target.key, color: target.color },
+    options: shuffle(['Thứ 2', 'Thứ 6', 'Thứ 7', 'Thứ 3']),
+    correctAnswer: 'Thứ 2',
+    acceptedAnswers: ['Thứ 2', 'Thứ Hai'],
+    hint: 'Sau khi hết Chủ Nhật, một tuần mới lại bắt đầu từ ngày đầu tuần!',
+    steps: [
+      'Chủ Nhật là ngày cuối cùng trong tuần.',
+      'Sang tuần mới, ngày liền sau Chủ Nhật là Thứ 2.',
+    ],
+    visualAid: { type: 'weekday_strip', highlightIndex: 6, questionTag: 'Cuối tuần' },
+  };
+}
+
+// 1.12 Giải các bài toán có lời văn
+function genG1_12WordProblems(): MathQuestion {
+  const [n1, n2] = pickTwoNames();
+  const isAdd = randInt(0, 1) === 0;
+  const objects: { key: 'apple' | 'star' | 'balloon' | 'cookie'; label: string }[] = [
+    { key: 'apple', label: 'quả táo' },
+    { key: 'star', label: 'ngôi sao' },
+    { key: 'balloon', label: 'quả bóng bay' },
+    { key: 'cookie', label: 'chiếc bánh quy' },
+  ];
+  const obj = pick(objects);
+
+  if (isAdd) {
+    const a = randInt(4, 12);
+    const b = randInt(2, 7);
+    const ans = a + b;
+    return {
+      id: makeId('g1_12_word_problems'),
+      grade: 1,
+      topicId: 'g1_12_word_problems',
+      topicTitle: '1.12 Giải các bài toán có lời văn',
+      prompt: `${n1} có ${a} ${obj.label}, ${n2} tặng thêm cho ${n1} ${b} ${obj.label}. Hỏi ${n1} có tất cả bao nhiêu ${obj.label}?`,
+      inputKind: 'number',
+      options: numericDistractors(ans, 3),
+      correctAnswer: String(ans),
+      acceptedAnswers: [String(ans)],
+      unit: obj.label,
+      hint: 'Từ khóa "tặng thêm" và "có tất cả" cho biết ta dùng phép tính CỘNG (+) nhé!',
+      steps: [
+        `Câu lời giải: Số ${obj.label} ${n1} có tất cả là:`,
+        `Phép tính: ${a} + ${b} = ${ans} (${obj.label}).`,
+        `Đáp số: ${ans} ${obj.label}.`,
+      ],
+      visualAid:
+        a <= 10
+          ? { type: 'counting', count: a, groupB: b, operator: '+', item: obj.key }
+          : {
+              type: 'bar_model',
+              bars: [
+                { label: 'Ban đầu', valueText: `${a}`, ratio: a / ans, color: '#0D9488' },
+                { label: 'Thêm', valueText: `${b}`, ratio: b / ans, color: '#F97316' },
+              ],
+              totalLabel: 'Tất cả = ?',
+            },
+    };
+  }
+
+  const a = randInt(11, 19);
+  const b = randInt(2, Math.min(8, a % 10 === 0 ? 5 : a % 10));
+  const ans = a - b;
+  return {
+    id: makeId('g1_12_word_problems'),
+    grade: 1,
+    topicId: 'g1_12_word_problems',
+    topicTitle: '1.12 Giải các bài toán có lời văn',
+    prompt: `${n1} có ${a} ${obj.label}, ${n1} cho ${n2} ${b} ${obj.label}. Hỏi ${n1} còn lại bao nhiêu ${obj.label}?`,
+    inputKind: 'number',
+    options: numericDistractors(ans, 3),
+    correctAnswer: String(ans),
+    acceptedAnswers: [String(ans)],
+    unit: obj.label,
+    hint: 'Từ khóa "cho bạn" và "còn lại" cho biết ta dùng phép tính TRỪ (−)!',
+    steps: [
+      `Câu lời giải: Số ${obj.label} ${n1} còn lại là:`,
+      `Phép tính: ${a} − ${b} = ${ans} (${obj.label}).`,
+      `Đáp số: ${ans} ${obj.label}.`,
+    ],
+    visualAid: {
+      type: 'bar_model',
+      bars: [
+        { label: 'Ban đầu', valueText: `${a}`, ratio: 1, color: '#0D9488' },
+        { label: `Cho ${n2}`, valueText: `${b}`, ratio: b / a, color: '#F59E0B' },
+      ],
+      diffLabel: 'Còn lại = ?',
+    },
   };
 }
 
@@ -1942,16 +2559,42 @@ function genG5Motion(): MathQuestion {
 // ==================== HARD-MODE BONUS CHALLENGES ====================
 
 function genHardBonusForTopic(topicId: string): MathQuestion | null {
-  if (topicId === 'g1_add_sub_10' || topicId === 'g1_add_sub_100') {
-    const a = randInt(4, 9);
-    const b = randInt(2, 8);
-    const c = randInt(2, Math.min(8, a + b - 1));
+  if (topicId === 'g1_5_segments_ruler') {
+    const segName = pick(['AB', 'CD', 'MN', 'PQ']);
+    const startCm = randInt(1, 4);
+    const length = randInt(3, 7);
+    const endCm = startCm + length;
+    return {
+      id: makeId('g1_5_segments_ruler'),
+      grade: 1,
+      topicId: 'g1_5_segments_ruler',
+      topicTitle: '1.5 Đoạn thẳng và đo độ dài đoạn thẳng (cm)',
+      difficulty: 'hard',
+      prompt: `Thử thách nâng cao: Quan sát thước đo. Đoạn thẳng ${segName} bắt đầu từ vạch ${startCm} cm đến vạch ${endCm} cm thì dài mấy cm?`,
+      inputKind: 'number',
+      options: numericDistractors(length, 2),
+      correctAnswer: String(length),
+      acceptedAnswers: [String(length), `${length}cm`],
+      unit: 'cm',
+      hint: `Vì điểm ${segName[0]} không đặt ở vạch 0, con lấy vạch cuối trừ vạch đầu: ${endCm} − ${startCm}!`,
+      steps: [
+        `Điểm ${segName[0]} ở vạch ${startCm} cm, điểm ${segName[1]} ở vạch ${endCm} cm.`,
+        `Độ dài đoạn thẳng ${segName} là: ${endCm} − ${startCm} = ${length} (cm).`,
+      ],
+      visualAid: { type: 'ruler_segment', segmentName: segName, startCm, endCm },
+    };
+  }
+
+  if (topicId === 'g1_7_add_sub_ones' || topicId === 'g1_9_add_100' || topicId === 'g1_10_sub_100') {
+    const a = randInt(12, 24);
+    const b = randInt(2, 5);
+    const c = randInt(2, 5);
     const ans = a + b - c;
     return {
       id: makeId(topicId),
       grade: 1,
       topicId,
-      topicTitle: topicId === 'g1_add_sub_10' ? 'Cộng, trừ trong phạm vi 10' : 'Cộng, trừ không nhớ phạm vi 100',
+      topicTitle: getTopicById(topicId)?.title ?? 'Phép tính Lớp 1',
       difficulty: 'hard',
       prompt: `Thử thách 2 bước: ${a} + ${b} − ${c} = ?`,
       inputKind: 'number',
@@ -2079,12 +2722,25 @@ function genHardBonusForTopic(topicId: string): MathQuestion | null {
 // ==================== DISPATCHER ====================
 
 const TOPIC_GENERATORS: Record<string, () => MathQuestion> = {
-  // Grade 1
-  g1_count: genG1Count,
-  g1_compare: genG1Compare,
-  g1_add_sub_10: genG1AddSub10,
-  g1_add_sub_100: genG1AddSub100,
-  g1_shapes_clock: genG1ShapesClock,
+  // Grade 1 (12 detailed chapters 1.1 – 1.12)
+  g1_1_shapes: genG1_1Shapes,
+  g1_2_compare_signs: genG1_2CompareSigns,
+  g1_3_min_max: genG1_3MinMax,
+  g1_4_points_in_out: genG1_4PointsInOut,
+  g1_5_segments_ruler: genG1_5SegmentsRuler,
+  g1_6_tens_numberline: genG1_6TensNumberline,
+  g1_7_add_sub_ones: genG1_7AddSubOnes,
+  g1_8_compare_2digit: genG1_8Compare2Digit,
+  g1_9_add_100: genG1_9Add100,
+  g1_10_sub_100: genG1_10Sub100,
+  g1_11_time_weekdays: genG1_11TimeWeekdays,
+  g1_12_word_problems: genG1_12WordProblems,
+  // Backward-compatible legacy Grade 1 aliases
+  g1_count: genG1_12WordProblems,
+  g1_compare: genG1_8Compare2Digit,
+  g1_add_sub_10: genG1_6TensNumberline,
+  g1_add_sub_100: genG1_9Add100,
+  g1_shapes_clock: genG1_11TimeWeekdays,
   // Grade 2
   g2_add_sub_carry: genG2AddSubCarry,
   g2_add_sub_1000: genG2AddSub1000,

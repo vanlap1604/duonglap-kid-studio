@@ -1,219 +1,491 @@
 import type { TopicLessonGuide } from '../types/math';
 
 export const TOPIC_LESSONS: Record<string, TopicLessonGuide> = {
-  // ======================== LỚP 1 ========================
-  g1_count: {
-    topicId: 'g1_count',
+  // ======================== LỚP 1 (12 CHUYÊN ĐỀ CHI TIẾT) ========================
+  g1_1_shapes: {
+    topicId: 'g1_1_shapes',
     objectives: [
-      'Đếm chính xác số lượng đồ vật trong phạm vi 20 không bị sót hay đếm trùng.',
-      'Biết tách và gộp nhóm 5, nhóm 10 để đếm nhanh hơn.',
-      'Hiểu ý nghĩa của phép cộng khi gộp hai nhóm đồ vật lại với nhau.',
+      'Nhận biết và gọi đúng tên: hình vuông, hình tròn, hình tam giác (và hình chữ nhật).',
+      'Liên hệ được các hình học với đồ vật quen thuộc xung quanh nhà và lớp học.',
+      'Đếm được số cạnh, số góc nhọn của mỗi hình phẳng.',
     ],
     keyPoints: [
       {
-        title: 'Đếm theo nhóm 5 và nhóm 10',
-        detail: 'Thay vì đếm từng cái một từ đầu, bé hãy gom đủ 10 vật thành 1 chục rồi đếm tiếp phần dư.',
-        formula: '1 chục + 4 đơn vị = 14',
-      },
-      {
-        title: 'Gộp hai nhóm bằng phép cộng',
-        detail: 'Khi hỏi "cả hai nhóm có tất cả bao nhiêu", ta lấy số lượng nhóm 1 cộng với số lượng nhóm 2.',
-        formula: 'Tổng = Nhóm 1 + Nhóm 2',
+        title: 'Đặc điểm của 3 hình cơ bản (và hình chữ nhật)',
+        detail: '• Hình vuông: có 4 cạnh thẳng BẰNG NHAU và 4 góc vuông (như viên gạch hoa, mặt xúc xắc).\n• Hình tròn: đường cong khép kín, không có góc nhọn (như bánh xe, mặt đồng hồ, đồng xu).\n• Hình tam giác: có 3 cạnh thẳng và 3 đỉnh nhọn (như biển báo giao thông, thước ê-ke).\n• Hình chữ nhật: có 2 cạnh dài bằng nhau và 2 cạnh ngắn bằng nhau (như quyển vở, bảng lớp).',
+        formula: 'Tam giác: 3 cạnh • Hình vuông: 4 cạnh bằng nhau • Hình tròn: 0 góc',
       },
     ],
     examples: [
       {
-        problem: 'Trên đĩa có 10 quả táo đỏ và 6 quả táo xanh. Hỏi có tất cả bao nhiêu quả táo?',
+        problem: 'Cái bánh xe đạp và mặt đồng hồ treo tường có dạng hình gì?',
         steps: [
-          'Đếm nhóm táo đỏ: có đúng 1 chục (10 quả).',
-          'Đếm tiếp nhóm táo xanh: 11, 12, 13, 14, 15, 16.',
-          'Gộp lại: 10 + 6 = 16 quả táo.',
+          'Quan sát viền ngoài: cong tròn đều, không có cạnh thẳng hay góc nhọn.',
+          'Kết luận: đó là hình tròn.',
         ],
-        answer: '16 quả táo',
+        answer: 'Hình tròn',
       },
       {
-        problem: 'Nhóm 1 có 7 ngôi sao, nhóm 2 có 5 ngôi sao. Cả hai nhóm có mấy ngôi sao?',
+        problem: 'Biển báo giao thông hình 3 cạnh, 3 đỉnh nhọn là hình gì?',
         steps: [
-          'Tách 5 = 3 + 2 để ghép 7 + 3 = 10 cho tròn chục.',
-          'Cộng thêm 2 còn lại: 10 + 2 = 12.',
+          'Đếm số cạnh: có 3 cạnh thẳng khép kín.',
+          'Hình có 3 cạnh là hình tam giác.',
         ],
-        answer: '12 ngôi sao',
+        answer: 'Hình tam giác',
       },
     ],
     tips: [
-      'Khi đếm hình nhiều, hãy chỉ tay từ trái sang phải, từ hàng trên xuống hàng dưới.',
-      'Mỗi hàng trên màn hình có tối đa 5 hình — 2 hàng đầy luôn bằng 10!',
+      'Bé hãy quan sát các đồ vật trong phòng: quyển sách là hình chữ nhật, khăn tay vuông là hình vuông, nắp hộp tròn là hình tròn!',
+      'Phân biệt kỹ hình vuông (4 cạnh đều nhau) và hình chữ nhật (2 cạnh dài, 2 cạnh ngắn).',
     ],
   },
 
-  g1_compare: {
-    topicId: 'g1_compare',
+  g1_2_compare_signs: {
+    topicId: 'g1_2_compare_signs',
     objectives: [
-      'Hiểu và dùng đúng 3 dấu so sánh: lớn hơn (>), bé hơn (<) và bằng nhau (=).',
-      'So sánh nhanh các số có 2 chữ số trong phạm vi 100.',
-      'Biết tính kết quả phép tính ở một vế rồi mới so sánh với vế kia.',
+      'Nhận biết và viết đúng 3 kí hiệu so sánh: lớn hơn (>), bé hơn (<), bằng nhau (=).',
+      'So sánh chính xác hai số trong phạm vi 20 và so sánh phép tính với một số.',
     ],
     keyPoints: [
       {
-        title: 'Quy tắc miệng cá sấu (> và <)',
-        detail: 'Đầu mở rộng luôn quay về phía số LỚN HƠN, đầu nhọn chỉ về phía số BÉ HƠN.',
-        formula: 'Số lớn > Số bé   •   Số bé < Số lớn',
+        title: 'Cách nhớ dấu lớn hơn (>) và dấu bé hơn (<)',
+        detail: 'Tưởng tượng dấu > và < như miệng chú cá sấu tham ăn: miệng mở rộng luôn quay về phía số LỚN HƠN, đầu nhọn chỉ về phía số BÉ HƠN!',
+        formula: 'Số lớn > Số bé   •   Số bé < Số lớn   •   Hai số giống nhau dùng =',
       },
       {
-        title: 'So sánh số có 2 chữ số',
-        detail: 'So sánh chữ số hàng chục trước. Số nào có hàng chục lớn hơn thì lớn hơn. Nếu hàng chục bằng nhau mới so sánh hàng đơn vị.',
-        formula: '47 > 39 (vì 4 chục > 3 chục)',
+        title: 'So sánh khi có phép tính',
+        detail: 'Nếu một vế là phép cộng hoặc trừ (ví dụ 5 + 4 ⬜ 8), bé phải TÍNH kết quả phép tính trước rồi mới chọn dấu!',
+        formula: '5 + 4 = 9; vì 9 > 8 nên 5 + 4 > 8',
       },
     ],
     examples: [
       {
-        problem: 'Điền dấu thích hợp: 52 ⬜ 48',
+        problem: 'Điền dấu thích hợp: 7 ⬜ 12',
         steps: [
-          'So sánh hàng chục: 52 có 5 chục, 48 có 4 chục.',
-          'Vì 5 > 4 nên 52 lớn hơn 48.',
+          'Trên dãy số đếm, số 7 đứng trước số 12 nên 7 bé hơn 12.',
+          'Đầu nhọn chỉ vào số 7 → chọn dấu <.',
+        ],
+        answer: '<',
+      },
+      {
+        problem: 'Điền dấu thích hợp: 6 + 3 ⬜ 9',
+        steps: [
+          'Tính vế trái trước: 6 + 3 = 9.',
+          'Hai vế cùng bằng 9 → chọn dấu =.',
+        ],
+        answer: '=',
+      },
+    ],
+    tips: [
+      'Đọc từ trái sang phải: "7 bé hơn 12" viết 7 < 12; "12 lớn hơn 7" viết 12 > 7.',
+      'Luôn tính nhẩm vế có phép cộng/trừ ra kết quả rồi mới điền dấu nhé!',
+    ],
+  },
+
+  g1_3_min_max: {
+    topicId: 'g1_3_min_max',
+    objectives: [
+      'Tìm nhanh số bé nhất và số lớn nhất trong một nhóm số cho trước.',
+      'Thuộc lòng 4 mốc số đặc biệt hay ra trong đề thi Lớp 1: số bé/lớn nhất có 1 chữ số và 2 chữ số.',
+    ],
+    keyPoints: [
+      {
+        title: '4 mốc số vàng Toán Lớp 1 cần nhớ',
+        detail: '• Số có 1 chữ số gồm: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9.\n• Số có 2 chữ số gồm: 10, 11, ..., 98, 99.',
+        formula: '1 chữ số: bé nhất 0, lớn nhất 9   •   2 chữ số: bé nhất 10, lớn nhất 99',
+      },
+      {
+        title: 'Cách tìm số lớn nhất / bé nhất trong dãy số',
+        detail: 'Số có 2 chữ số luôn lớn hơn số có 1 chữ số. Nếu đều có 2 chữ số, so sánh chữ số hàng chục trước rồi mới đến hàng đơn vị.',
+      },
+    ],
+    examples: [
+      {
+        problem: 'Tìm số lớn nhất trong các số: 14, 9, 32, 28.',
+        steps: [
+          'Loại số 9 vì chỉ có 1 chữ số.',
+          'So sánh hàng chục của 14 (1 chục), 32 (3 chục), 28 (2 chục).',
+          'Vì 3 chục lớn nhất nên số lớn nhất là 32.',
+        ],
+        answer: '32',
+      },
+      {
+        problem: 'Số lớn nhất có 1 chữ số là số nào? Số bé nhất có 2 chữ số là số nào?',
+        steps: [
+          'Các số có 1 chữ số từ 0 đến 9 → số lớn nhất là 9.',
+          'Các số có 2 chữ số từ 10 đến 99 → số bé nhất là 10.',
+        ],
+        answer: '9 và 10',
+      },
+    ],
+    tips: [
+      'Cẩn thận đọc kỹ đề hỏi "lớn nhất" hay "bé nhất" để không chọn ngược nhé!',
+      'Đừng quên số 0 là số bé nhất có 1 chữ số!',
+    ],
+  },
+
+  g1_4_points_in_out: {
+    topicId: 'g1_4_points_in_out',
+    objectives: [
+      'Nhận biết điểm (dấu chấm nhỏ đặt tên bằng chữ cái in hoa A, B, C, D...).',
+      'Phân biệt chính xác điểm nằm Ở TRONG hình và điểm nằm Ở NGOÀI hình.',
+      'Đếm đúng số lượng điểm nằm bên trong hoặc bên ngoài một hình cho trước.',
+    ],
+    keyPoints: [
+      {
+        title: 'Thế nào là điểm ở trong và điểm ở ngoài hình?',
+        detail: '• Điểm nằm trong vùng được tô màu (bên trong đường viền khép kín) gọi là ĐIỂM Ở TRONG HÌNH.\n• Điểm nằm bên ngoài đường viền (trên nền trắng) gọi là ĐIỂM Ở NGOÀI HÌNH.',
+        formula: 'Trong vùng màu = Ở TRONG hình   •   Ngoài đường viền = Ở NGOÀI hình',
+      },
+    ],
+    examples: [
+      {
+        problem: 'Cho hình tròn có điểm A, B nằm trong vùng màu xanh và điểm C nằm phía ngoài. Điểm nào ở ngoài hình tròn?',
+        steps: [
+          'Quan sát vị trí từng điểm so với đường viền hình tròn.',
+          'Điểm A và B nằm bên trong đường tròn.',
+          'Điểm C nằm hẳn bên ngoài đường tròn → đáp án là điểm C.',
+        ],
+        answer: 'Điểm C',
+      },
+      {
+        problem: 'Trong hình vuông có 2 điểm M, N nằm bên trong và 2 điểm P, Q nằm bên ngoài. Có mấy điểm ở trong hình vuông?',
+        steps: [
+          'Đếm các điểm nằm bên trong đường viền hình vuông: điểm M (1), điểm N (2).',
+          'Có tất cả 2 điểm nằm ở trong hình vuông.',
+        ],
+        answer: '2 điểm',
+      },
+    ],
+    tips: [
+      'Tên của điểm luôn được viết bằng chữ cái IN HOA (A, B, C, M, N...).',
+      'Khi nhìn hình, hãy nhìn vào DẤU CHẤM TRÒN chứ không nhìn vào chữ cái đặt bên cạnh dấu chấm nhé!',
+    ],
+  },
+
+  g1_5_segments_ruler: {
+    topicId: 'g1_5_segments_ruler',
+    objectives: [
+      'Nhận biết đoạn thẳng nối giữa hai điểm (ví dụ đoạn thẳng AB, CD, MN).',
+      'Biết dùng thước kẻ có vạch xăng-ti-mét (viết tắt là cm) để đo độ dài đoạn thẳng.',
+      'Thực hiện cộng, trừ các số đo độ dài có đơn vị cm.',
+    ],
+    keyPoints: [
+      {
+        title: 'Cách đo độ dài đoạn thẳng bằng thước cm',
+        detail: 'Bước 1: Đặt vạch số 0 của thước trùng đúng vào đầu bên trái (điểm A).\nBước 2: Mép thước nằm sát dọc theo đoạn thẳng.\nBước 3: Đọc số ở vạch trùng với đầu bên phải (điểm B) — đó là độ dài tính bằng cm!',
+        formula: 'Xăng-ti-mét viết tắt là cm  •  Nếu đo từ vạch a đến b: Độ dài = b − a (cm)',
+      },
+      {
+        title: 'Cộng, trừ độ dài có đơn vị cm',
+        detail: 'Cộng hoặc trừ hai con số như bình thường rồi viết thêm đơn vị "cm" vào sau kết quả.',
+        formula: '4 cm + 5 cm = 9 cm   •   12 cm − 4 cm = 8 cm',
+      },
+    ],
+    examples: [
+      {
+        problem: 'Đoạn thẳng AB có điểm A ở vạch 0 cm và điểm B ở vạch 7 cm. Đoạn thẳng AB dài mấy cm?',
+        steps: [
+          'Điểm A trùng vạch số 0 trên thước.',
+          'Điểm B trùng vạch số 7 trên thước → Đoạn thẳng AB dài 7 cm.',
+        ],
+        answer: '7 cm',
+      },
+      {
+        problem: 'Đoạn thẳng AB dài 6 cm, đoạn thẳng BC dài 4 cm. Cả hai đoạn thẳng dài tất cả bao nhiêu cm?',
+        steps: [
+          'Thực hiện phép cộng: 6 + 4 = 10.',
+          'Viết kèm đơn vị cm: 10 cm.',
+        ],
+        answer: '10 cm',
+      },
+    ],
+    tips: [
+      'Ở chế độ Nâng cao, điểm đầu có thể không đặt ở vạch 0 (ví dụ từ vạch 2 đến vạch 8) → lấy 8 − 2 = 6 cm!',
+      'Luôn nhớ viết đầy đủ đơn vị cm khi làm bài tập trên vở nhé.',
+    ],
+  },
+
+  g1_6_tens_numberline: {
+    topicId: 'g1_6_tens_numberline',
+    objectives: [
+      'Hiểu rõ 1 chục = 10 đơn vị; đổi thành thạo giữa chục và đơn vị (2 chục = 20, 50 = 5 chục...).',
+      'Nhận biết tia số (bắt đầu từ 0, càng sang phải số càng lớn hơn).',
+      'Tìm nhanh số liền trước và số liền sau của một số trên tia số.',
+    ],
+    keyPoints: [
+      {
+        title: 'Mối quan hệ giữa Chục và Đơn vị',
+        detail: 'Cứ 10 đồ vật gom lại thành 1 chục. Ví dụ: 20 quả cam = 2 chục quả cam; 40 cái kẹo = 4 chục cái kẹo.',
+        formula: '1 chục = 10 đơn vị   •   n chục = n0 đơn vị',
+      },
+      {
+        title: 'Tia số: Số liền trước & Số liền sau',
+        detail: 'Trên tia số: muốn tìm số LIỀN SAU thì cộng thêm 1; muốn tìm số LIỀN TRƯỚC thì trừ đi 1.',
+        formula: 'Số liền trước của a là (a − 1)   •   Số liền sau của a là (a + 1)',
+      },
+    ],
+    examples: [
+      {
+        problem: 'Mẹ mua 3 chục quả trứng. Hỏi mẹ mua tất cả bao nhiêu quả trứng?',
+        steps: [
+          'Ta biết 1 chục = 10 đơn vị.',
+          '3 chục = 30 đơn vị → Mẹ mua 30 quả trứng.',
+        ],
+        answer: '30 quả trứng',
+      },
+      {
+        problem: 'Trên tia số, số liền trước của 15 là số nào? Số liền sau của 15 là số nào?',
+        steps: [
+          'Số liền trước đứng ngay bên trái 15: 15 − 1 = 14.',
+          'Số liền sau đứng ngay bên phải 15: 15 + 1 = 16.',
+        ],
+        answer: 'Liền trước: 14; Liền sau: 16',
+      },
+    ],
+    tips: [
+      'Tia số bắt đầu từ số 0 ở ngoài cùng bên trái và có mũi tên chỉ sang phải.',
+      'Chữ số 0 ở hàng đơn vị của số tròn chục (10, 20, 30...) cho biết có 0 đơn vị lẻ!',
+    ],
+  },
+
+  g1_7_add_sub_ones: {
+    topicId: 'g1_7_add_sub_ones',
+    objectives: [
+      'Tính nhẩm nhanh phép cộng thêm hàng đơn vị (dạng 14 + 3, 25 + 4).',
+      'Tính nhẩm nhanh phép trừ bớt hàng đơn vị (dạng 18 − 5, 39 − 6).',
+    ],
+    keyPoints: [
+      {
+        title: 'Cộng thêm hàng đơn vị (không nhớ)',
+        detail: 'Giữ nguyên hàng chục, chỉ cộng phần hàng đơn vị với nhau rồi ghép lại!',
+        formula: '14 + 3 = (1 chục + 4 đv) + 3 đv = 1 chục + 7 đv = 17',
+      },
+      {
+        title: 'Trừ bớt đi hàng đơn vị (không nhớ)',
+        detail: 'Giữ nguyên hàng chục, lấy hàng đơn vị trừ đi phần bớt rồi ghép lại!',
+        formula: '18 − 5 = (1 chục + 8 đv) − 5 đv = 1 chục + 3 đv = 13',
+      },
+    ],
+    examples: [
+      {
+        problem: 'Tính: 14 + 3 = ?',
+        steps: [
+          '14 gồm 1 chục và 4 đơn vị.',
+          'Cộng thêm 3 đơn vị: 4 + 3 = 7 đơn vị.',
+          'Ghép với 1 chục → 17.',
+        ],
+        answer: '17',
+      },
+      {
+        problem: 'Tính: 29 − 6 = ?',
+        steps: [
+          '29 gồm 2 chục và 9 đơn vị.',
+          'Bớt đi 6 đơn vị: 9 − 6 = 3 đơn vị.',
+          'Ghép với 2 chục → 23.',
+        ],
+        answer: '23',
+      },
+    ],
+    tips: [
+      'Hãy quan sát thanh chục và ô vuông đơn vị minh họa: thanh chục giữ nguyên, chỉ thêm hoặc bớt các ô vuông nhỏ!',
+    ],
+  },
+
+  g1_8_compare_2digit: {
+    topicId: 'g1_8_compare_2digit',
+    objectives: [
+      'So sánh thành thạo hai số có 2 chữ số (dạng ab và cd) trong phạm vi 100.',
+      'Hiểu rõ quy tắc ưu tiên so sánh hàng chục trước, hàng đơn vị sau.',
+    ],
+    keyPoints: [
+      {
+        title: 'Quy tắc so sánh hai số ab và cd',
+        detail: 'Bước 1: So sánh chữ số hàng chục (a và c). Số nào có hàng chục lớn hơn thì LỚN HƠN.\nBước 2: Nếu hàng chục bằng nhau (a = c) thì so sánh tiếp chữ số hàng đơn vị (b và d).',
+        formula: 'a > c ⇒ ab > cd   •   Nếu a = c và b > d ⇒ ab > cd',
+      },
+    ],
+    examples: [
+      {
+        problem: 'So sánh: 51 ⬜ 49',
+        steps: [
+          'So sánh hàng chục: 51 có 5 chục, 49 có 4 chục.',
+          'Vì 5 > 4 nên 51 > 49 (không cần nhìn hàng đơn vị nữa!).',
         ],
         answer: '>',
       },
       {
-        problem: 'Điền dấu thích hợp: 6 + 7 ⬜ 14',
+        problem: 'So sánh: 64 ⬜ 68',
         steps: [
-          'Tính vế trái trước: 6 + 7 = 13.',
-          'So sánh 13 và 14: cùng có 1 chục, hàng đơn vị 3 < 4 nên 13 < 14.',
+          'Cả hai số đều có hàng chục là 6 (bằng nhau).',
+          'So sánh hàng đơn vị: 4 < 8 nên 64 < 68.',
         ],
         answer: '<',
       },
     ],
     tips: [
-      'Đừng vội nhìn hàng đơn vị trước! Ví dụ 31 vẫn lớn hơn 29 vì 3 chục > 2 chục.',
-      'Nếu một bên là phép tính (ví dụ 8 + 5), luôn tính ra con số trước khi chọn dấu.',
+      'Sai lầm hay gặp: thấy chữ số 9 lớn hơn 1 rồi tưởng 49 > 51. Nhớ luôn nhìn HÀNG CHỤC đầu tiên nhé!',
     ],
   },
 
-  g1_add_sub_10: {
-    topicId: 'g1_add_sub_10',
+  g1_9_add_100: {
+    topicId: 'g1_9_add_100',
     objectives: [
-      'Tính nhẩm thành thạo phép cộng và phép trừ trong phạm vi 10.',
-      'Biết dùng tia số: cộng thì nhảy sang phải, trừ thì lùi sang trái.',
-      'Ghi nhớ các cặp số cộng lại bằng 10 (bạn thân của 10).',
+      'Đặt tính và tính đúng phép cộng không nhớ hai số có 2 chữ số trong phạm vi 100.',
+      'Cộng đúng thứ tự: hàng đơn vị trước, hàng chục sau.',
     ],
     keyPoints: [
       {
-        title: 'Cộng tiến – Trừ lùi trên tia số',
-        detail: 'Xuất phát từ số thứ nhất: phép cộng đi thêm sang phải, phép trừ đếm lùi sang trái.',
-        formula: 'a + b (tiến b bước)  •  a − b (lùi b bước)',
-      },
-      {
-        title: 'Các cặp số "bạn thân" tạo thành 10',
-        detail: 'Ghi nhớ nhanh để tính nhẩm siêu tốc: 1+9, 2+8, 3+7, 4+6, 5+5 đều bằng 10.',
-        formula: '1+9 = 2+8 = 3+7 = 4+6 = 5+5 = 10',
+        title: 'Quy tắc cộng hai số ab + cd (không nhớ)',
+        detail: 'Đặt tính sao cho hàng đơn vị thẳng hàng đơn vị, hàng chục thẳng hàng chục:\n• Bước 1: Cộng hàng đơn vị (b + d).\n• Bước 2: Cộng hàng chục (a + c).',
+        formula: 'ab + cd: tính (b + d) trước, rồi tính (a + c)',
       },
     ],
     examples: [
       {
-        problem: 'Tính: 6 + 3 = ?',
+        problem: 'Tính: 42 + 35 = ?',
         steps: [
-          'Đứng ở số 6 trên tia số.',
-          'Đếm tiến thêm 3 bước: 7, 8, 9.',
+          'Hàng đơn vị: 2 + 5 = 7.',
+          'Hàng chục: 4 + 3 = 7.',
+          'Ghép kết quả: 77.',
         ],
-        answer: '9',
+        answer: '77',
       },
       {
-        problem: 'Tính: 9 − 4 = ?',
+        problem: 'Tính: 50 + 28 = ?',
         steps: [
-          'Đứng ở số 9 trên tia số.',
-          'Đếm lùi lại 4 bước: 8, 7, 6, 5.',
+          'Hàng đơn vị: 0 + 8 = 8.',
+          'Hàng chục: 5 + 2 = 7.',
+          'Kết quả: 78.',
         ],
-        answer: '5',
+        answer: '78',
       },
     ],
     tips: [
-      'Với phép cộng, đổi chỗ hai số không làm đổi kết quả: 2 + 7 cũng bằng 7 + 2 (đếm từ số lớn sẽ nhanh hơn!).',
-      'Kiểm tra lại phép trừ bằng phép cộng: 9 − 4 = 5 vì 5 + 4 = 9.',
+      'Luôn cộng từ PHẢI sang TRÁI (đơn vị trước, chục sau) để chuẩn bị thật tốt cho phép cộng có nhớ ở Lớp 2!',
     ],
   },
 
-  g1_add_sub_100: {
-    topicId: 'g1_add_sub_100',
+  g1_10_sub_100: {
+    topicId: 'g1_10_sub_100',
     objectives: [
-      'Hiểu cấu tạo số có 2 chữ số gồm hàng chục và hàng đơn vị.',
-      'Thực hiện thành thạo phép cộng, trừ không nhớ trong phạm vi 100.',
+      'Đặt tính và tính đúng phép trừ không nhớ trong phạm vi 100.',
+      'Biết thử lại phép trừ bằng phép cộng để tự kiểm tra kết quả.',
     ],
     keyPoints: [
       {
-        title: 'Cộng, trừ thẳng hàng (từ phải sang trái)',
-        detail: 'Lấy hàng đơn vị cộng/trừ hàng đơn vị, sau đó lấy hàng chục cộng/trừ hàng chục.',
-        formula: '(chục ± chục) ghép với (đơn vị ± đơn vị)',
-      },
-      {
-        title: 'Số tròn chục',
-        detail: '10 = 1 chục, 20 = 2 chục... Cộng 30 + 40 chính là 3 chục + 4 chục = 7 chục = 70.',
-        formula: '30 + 40 = 70',
+        title: 'Quy tắc trừ hai số ab − cd (không nhớ)',
+        detail: 'Đặt tính thẳng cột hàng đơn vị và hàng chục:\n• Bước 1: Trừ hàng đơn vị trước (b − d).\n• Bước 2: Trừ hàng chục sau (a − c).',
+        formula: 'ab − cd: tính (b − d) trước, rồi tính (a − c)',
       },
     ],
     examples: [
       {
-        problem: 'Tính: 42 + 25 = ?',
+        problem: 'Tính: 78 − 24 = ?',
         steps: [
-          'Cộng hàng đơn vị: 2 + 5 = 7.',
-          'Cộng hàng chục: 4 + 2 = 6 (tức 60).',
-          'Ghép lại: 6 chục và 7 đơn vị là 67.',
+          'Hàng đơn vị: 8 − 4 = 4.',
+          'Hàng chục: 7 − 2 = 5.',
+          'Kết quả: 54. (Thử lại: 54 + 24 = 78 ✓)',
         ],
-        answer: '67',
+        answer: '54',
       },
       {
-        problem: 'Tính: 78 − 34 = ?',
+        problem: 'Tính: 65 − 30 = ?',
         steps: [
-          'Trừ hàng đơn vị: 8 − 4 = 4.',
-          'Trừ hàng chục: 7 − 3 = 4.',
-          'Ghép lại ta được 44.',
+          'Hàng đơn vị: 5 − 0 = 5.',
+          'Hàng chục: 6 − 3 = 3.',
+          'Kết quả: 35.',
         ],
-        answer: '44',
+        answer: '35',
       },
     ],
     tips: [
-      'Luôn tính hàng đơn vị trước để hình thành thói quen tốt cho phép tính có nhớ ở Lớp 2.',
-      'Khi trừ, không bao giờ lấy số nhỏ trừ số lớn!',
+      'Một số trừ đi 0 vẫn bằng chính số đó (5 − 0 = 5); hai chữ số giống nhau trừ nhau bằng 0 (4 − 4 = 0).',
+      'Nếu kết quả hàng chục bằng 0 (ví dụ 48 − 42 = 6), ta chỉ viết số 6 chứ không viết 06.',
     ],
   },
 
-  g1_shapes_clock: {
-    topicId: 'g1_shapes_clock',
+  g1_11_time_weekdays: {
+    topicId: 'g1_11_time_weekdays',
     objectives: [
-      'Phân biệt chính xác 4 hình phẳng cơ bản: hình tròn, tam giác, hình vuông, hình chữ nhật.',
-      'Đọc đúng giờ đúng trên đồng hồ kim.',
+      'Xem đúng giờ trên đồng hồ kim (12 số từ 1 đến 12, kim ngắn chỉ giờ, kim dài chỉ phút).',
+      'Thuộc thứ tự 7 ngày trong một tuần lễ từ Thứ 2 đến Chủ Nhật.',
+      'Biết xác định "hôm qua" và "ngày mai" dựa trên "hôm nay".',
     ],
     keyPoints: [
       {
-        title: 'Nhận biết 4 hình phẳng',
-        detail: 'Tam giác có 3 cạnh; Hình vuông có 4 cạnh bằng nhau; Hình chữ nhật có 2 cạnh dài & 2 cạnh ngắn; Hình tròn không có góc nhọn.',
-      },
-      {
-        title: 'Cách xem giờ đúng',
-        detail: 'Đồng hồ có 2 kim: kim NGẮN (màu cam) chỉ giờ, kim DÀI (màu xanh) chỉ phút. Khi kim dài chỉ số 12 là giờ đúng!',
+        title: 'Xem giờ đúng trên đồng hồ kim',
+        detail: 'Kim NGẮN (màu cam) chỉ giờ, kim DÀI (màu xanh) chỉ phút. Khi kim dài chỉ đúng số 12 và kim ngắn chỉ số nào thì đó là giờ đúng!',
         formula: 'Kim dài ở 12 + Kim ngắn ở số N → N giờ đúng',
       },
+      {
+        title: 'Các ngày trong tuần lễ',
+        detail: '1 tuần lễ có đúng 7 ngày theo thứ tự: Thứ 2 → Thứ 3 → Thứ 4 → Thứ 5 → Thứ 6 → Thứ 7 → Chủ Nhật (sau Chủ Nhật lại quay về Thứ 2).',
+        formula: 'Hôm qua ← Hôm nay → Ngày mai   •   1 tuần = 7 ngày',
+      },
     ],
     examples: [
       {
-        problem: 'Kim ngắn chỉ số 8, kim dài chỉ số 12. Đồng hồ chỉ mấy giờ?',
+        problem: 'Kim ngắn chỉ số 9, kim dài chỉ số 12. Đồng hồ chỉ mấy giờ?',
         steps: [
-          'Kim dài ở số 12 → giờ đúng.',
-          'Kim ngắn chỉ đúng số 8 → 8 giờ.',
+          'Kim dài ở số 12 là giờ đúng.',
+          'Kim ngắn chỉ số 9 → 9 giờ đúng.',
         ],
-        answer: '8 giờ',
+        answer: '9 giờ',
       },
       {
-        problem: 'Hình có 4 góc vuông và 4 cạnh dài bằng nhau là hình gì?',
+        problem: 'Hôm nay là Thứ Năm. Hỏi ngày mai là thứ mấy? Hôm qua là thứ mấy?',
         steps: [
-          'Đếm số cạnh: có 4 cạnh (loại hình tròn và tam giác).',
-          'Cả 4 cạnh bằng nhau → đó là hình vuông.',
+          'Nhìn dãy ngày: Thứ 4 ← Thứ 5 → Thứ 6.',
+          'Ngày mai (sau Thứ 5) là Thứ 6; Hôm qua (trước Thứ 5) là Thứ 4.',
         ],
-        answer: 'Hình vuông',
+        answer: 'Ngày mai: Thứ 6; Hôm qua: Thứ 4',
       },
     ],
     tips: [
-      'Đừng nhầm kim ngắn và kim dài! Nhớ câu: "Ngắn chỉ giờ, Dài chỉ phút".',
-      'Hình vuông là trường hợp đặc biệt có 4 cạnh đều bằng nhau, còn hình chữ nhật có cạnh dài hơn cạnh rộng.',
+      'Đừng quên ngày đứng sau Thứ 7 là Chủ Nhật (không có "Thứ 8" nhé!), và ngày sau Chủ Nhật lại là Thứ 2!',
+    ],
+  },
+
+  g1_12_word_problems: {
+    topicId: 'g1_12_word_problems',
+    objectives: [
+      'Đọc hiểu đề toán có lời văn, nhận biết dữ kiện "thêm vào" (phép cộng) hay "bớt đi" (phép trừ).',
+      'Biết cấu trúc trình bày chuẩn 3 bước: Câu lời giải → Phép tính kèm đơn vị → Đáp số.',
+    ],
+    keyPoints: [
+      {
+        title: 'Cách chọn phép tính đúng trong Toán có lời văn',
+        detail: '• Gặp từ khóa "thêm", "mua thêm", "có tất cả", "cả hai bạn có": dùng PHÉP CỘNG (+).\n• Gặp từ khóa "cho bạn", "bay đi", "ăn hết", "bán đi", "còn lại": dùng PHÉP TRỪ (−).',
+        formula: 'Thêm vào / Tất cả → (+)   •   Bớt đi / Còn lại → (−)',
+      },
+      {
+        title: '3 bước trình bày bài giải chuẩn trên vở',
+        detail: '1. Viết câu lời giải (dựa vào câu hỏi của đề).\n2. Viết phép tính và đơn vị trong ngoặc đơn.\n3. Viết Đáp số.',
+      },
+    ],
+    examples: [
+      {
+        problem: 'Lan có 12 bông hoa, mẹ tặng thêm cho Lan 5 bông hoa nữa. Hỏi Lan có tất cả bao nhiêu bông hoa?',
+        steps: [
+          'Từ khóa "tặng thêm" và "có tất cả" → dùng phép cộng (+).',
+          'Lời giải: Số bông hoa Lan có tất cả là:',
+          'Phép tính: 12 + 5 = 17 (bông hoa). Đáp số: 17 bông hoa.',
+        ],
+        answer: '17 bông hoa',
+      },
+      {
+        problem: 'Trên cành cây có 16 con chim, sau đó 4 con chim bay đi. Hỏi trên cành còn lại mấy con chim?',
+        steps: [
+          'Từ khóa "bay đi" và "còn lại" → dùng phép trừ (−).',
+          'Lời giải: Số con chim còn lại trên cành là:',
+          'Phép tính: 16 − 4 = 12 (con chim). Đáp số: 12 con chim.',
+        ],
+        answer: '12 con chim',
+      },
+    ],
+    tips: [
+      'Đọc kỹ câu cuối cùng bắt đầu bằng chữ "Hỏi..." để biết bài toán yêu cầu tìm gì và đơn vị là gì nhé!',
     ],
   },
 
