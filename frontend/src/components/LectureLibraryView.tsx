@@ -25,20 +25,26 @@ export function LectureLibraryView({
   onStartLecture,
   onOpenWorksheet,
 }: LectureLibraryViewProps) {
+  const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | TopicCategory>('all');
   const gradeInfo = getGradeInfo(selectedGrade);
   const topics = getTopicsByGrade(selectedGrade);
   const completedSet = new Set(profile.completedLectures);
 
-  const availableCategories = Array.from(new Set(topics.map((t) => t.category)));
+  const semesterTopics =
+    semesterFilter === 'all' ? topics : topics.filter((t) => t.semester === semesterFilter);
+  const availableCategories = Array.from(new Set(semesterTopics.map((t) => t.category)));
   const effectiveCategory =
     categoryFilter === 'all' || availableCategories.includes(categoryFilter)
       ? categoryFilter
       : 'all';
   const visibleTopics =
     effectiveCategory === 'all'
-      ? topics
-      : topics.filter((t) => t.category === effectiveCategory);
+      ? semesterTopics
+      : semesterTopics.filter((t) => t.category === effectiveCategory);
+
+  const hk1Count = topics.filter((t) => t.semester === 1).length;
+  const hk2Count = topics.filter((t) => t.semester === 2).length;
 
   const totalCompletedAll = profile.completedLectures.length;
   const gradeCompleted = topics.filter((t) => completedSet.has(t.id)).length;
@@ -51,10 +57,10 @@ export function LectureLibraryView({
         <MascotOwl mood="happy" size={76} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ margin: '0 0 4px', fontSize: '1.46rem', fontWeight: 800 }}>
-            Thư viện Bài giảng Toán Tiểu học (45 bài giảng tương tác)
+            Thư viện 45 Bài giảng — Theo đúng thứ tự SGK Toán mới nhất
           </h1>
           <p style={{ margin: '0 0 10px', color: 'var(--ink-secondary)', fontSize: '0.9rem' }}>
-            Mỗi bài giảng gồm <strong>5 trang sinh động</strong>: Khởi động thực tế • Bảng công thức • Ví dụ giải từng bước • Mẹo tránh bẫy • Kiểm tra nhanh hiểu bài (+5 ★ thưởng).
+            Sắp xếp chuẩn từ <strong>Học kì 1 → Học kì 2</strong> (SGK Kết nối tri thức • GDPT 2018). Mỗi bài gồm <strong>5 trang tương tác</strong> kèm giọng đọc nữ miền Bắc (+5 ★ thưởng).
           </p>
           <div className="hero-bars-grid">
             <div className="level-bar-wrap">
@@ -97,6 +103,7 @@ export function LectureLibraryView({
             className={`grade-tab ${selectedGrade === g.grade ? 'active' : ''}`}
             style={{ '--grade-color': g.color } as CSSProperties}
             onClick={() => {
+              setSemesterFilter('all');
               setCategoryFilter('all');
               onSelectGrade(g.grade);
             }}
@@ -109,14 +116,38 @@ export function LectureLibraryView({
         ))}
       </div>
 
-      {/* Category Filter */}
+      {/* Semester + Category Filter */}
       <div className="category-filter-row">
+        <div className="semester-filter-group" role="group" aria-label="Lọc theo học kì">
+          <button
+            type="button"
+            className={`semester-pill ${semesterFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setSemesterFilter('all')}
+          >
+            Cả năm ({topics.length})
+          </button>
+          <button
+            type="button"
+            className={`semester-pill hk1 ${semesterFilter === 1 ? 'active' : ''}`}
+            onClick={() => setSemesterFilter(1)}
+          >
+            Học kì 1 ({hk1Count})
+          </button>
+          <button
+            type="button"
+            className={`semester-pill hk2 ${semesterFilter === 2 ? 'active' : ''}`}
+            onClick={() => setSemesterFilter(2)}
+          >
+            Học kì 2 ({hk2Count})
+          </button>
+        </div>
+
         <button
           type="button"
           className={`cat-pill ${effectiveCategory === 'all' ? 'active' : ''}`}
           onClick={() => setCategoryFilter('all')}
         >
-          Tất cả ({topics.length})
+          Tất cả ({semesterTopics.length})
         </button>
         {availableCategories.map((cat) => (
           <button
@@ -125,7 +156,7 @@ export function LectureLibraryView({
             className={`cat-pill ${effectiveCategory === cat ? 'active' : ''}`}
             onClick={() => setCategoryFilter(cat)}
           >
-            {cat} ({topics.filter((t) => t.category === cat).length})
+            {cat} ({semesterTopics.filter((t) => t.category === cat).length})
           </button>
         ))}
       </div>
@@ -138,16 +169,21 @@ export function LectureLibraryView({
           return (
             <article key={topic.id} className="card topic-card">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                  <span className="topic-cat-badge" style={{ marginBottom: 0 }}>
-                    {topic.category}
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                    <span className={`semester-badge hk${topic.semester}`}>
+                      {topic.textbookUnit}
+                    </span>
+                    <span className="topic-cat-badge" style={{ marginBottom: 0 }}>
+                      {topic.category}
+                    </span>
+                  </div>
                   {isDone ? (
                     <span className="badge-pill mastered">
-                      <CheckCircle2 size={13} /> Đã học bài giảng
+                      <CheckCircle2 size={13} /> Đã học
                     </span>
                   ) : (
-                    <span className="badge-pill fresh">5 trang tương tác</span>
+                    <span className="badge-pill fresh">5 trang</span>
                   )}
                 </div>
                 <h3 style={{ margin: '0 0 6px', fontSize: '1rem' }}>{topic.title}</h3>

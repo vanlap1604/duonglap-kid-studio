@@ -2276,5 +2276,72 @@ button {
   border: 1.5px solid #fda4af;
 }
 
+/* ==================== SEMESTER (HK1 / HK2) FILTER & BADGES ==================== */
+
+.semester-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-warm);
+  margin-right: 4px;
+}
+
+.semester-pill {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 800;
+  font-size: 0.8rem;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.semester-pill:hover {
+  color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.semester-pill.active {
+  background: var(--ink-primary);
+  color: #ffffff;
+}
+
+.semester-pill.hk1.active {
+  background: var(--sky-600);
+  color: #ffffff;
+}
+
+.semester-pill.hk2.active {
+  background: var(--coral-600);
+  color: #ffffff;
+}
+
+.semester-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.semester-badge.hk1 {
+  background: var(--sky-50);
+  color: var(--sky-600);
+  border: 1px solid #bae6fd;
+}
+
+.semester-badge.hk2 {
+  background: var(--coral-50);
+  color: var(--coral-600);
+  border: 1px solid #fed7aa;
+}
+
 
 

@@ -169,7 +169,7 @@ export function LecturePlayerView({
 
         <div className="practice-meta-group">
           <span className="topic-tag">
-            <GraduationCap size={14} /> Lớp {topic.grade} • {topic.category}
+            <GraduationCap size={14} /> Lớp {topic.grade} • {topic.textbookUnit} • {topic.category}
           </span>
           <button
             id="btn-speak-slide"

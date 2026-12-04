@@ -89,20 +89,27 @@ export function HomeView({
   onStartExam,
   onStartWeakReview,
 }: HomeViewProps) {
+  const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | TopicCategory>('all');
   const level = getLevelInfo(profile.xp);
   const gradeInfo = getGradeInfo(selectedGrade);
   const topics = getTopicsByGrade(selectedGrade);
 
-  const availableCategories = Array.from(new Set(topics.map((t) => t.category)));
+  const semesterTopics =
+    semesterFilter === 'all' ? topics : topics.filter((t) => t.semester === semesterFilter);
+
+  const availableCategories = Array.from(new Set(semesterTopics.map((t) => t.category)));
   const effectiveCategory =
     categoryFilter === 'all' || availableCategories.includes(categoryFilter)
       ? categoryFilter
       : 'all';
   const visibleTopics =
     effectiveCategory === 'all'
-      ? topics
-      : topics.filter((t) => t.category === effectiveCategory);
+      ? semesterTopics
+      : semesterTopics.filter((t) => t.category === effectiveCategory);
+
+  const hk1Count = topics.filter((t) => t.semester === 1).length;
+  const hk2Count = topics.filter((t) => t.semester === 2).length;
 
   const todayMin = Math.floor(todayStudySec / 60);
   const todayRemSec = todayStudySec % 60;
@@ -197,7 +204,7 @@ export function HomeView({
         <div className="section-header">
           <div>
             <h2 className="section-title">
-              Chương trình Toán Tiểu học Hà Nội ({topics.length} chuyên đề {gradeInfo.title})
+              Chương trình SGK Toán mới nhất — Kết nối tri thức ({topics.length} chuyên đề {gradeInfo.title})
             </h2>
             <p className="section-sub">{gradeInfo.subtitle}</p>
           </div>
@@ -213,6 +220,7 @@ export function HomeView({
               className={`grade-tab ${selectedGrade === g.grade ? 'active' : ''}`}
               style={{ '--grade-color': g.color } as CSSProperties}
               onClick={() => {
+                setSemesterFilter('all');
                 setCategoryFilter('all');
                 onSelectGrade(g.grade);
               }}
@@ -223,14 +231,41 @@ export function HomeView({
           ))}
         </div>
 
-        {/* Mind-Map Category Filter Pills */}
-        <div className="category-filter-row" aria-label="Lọc theo mảng kiến thức">
+        {/* Semester + Category Filter Pills */}
+        <div className="category-filter-row" aria-label="Lọc theo học kì và mảng kiến thức">
+          <div className="semester-filter-group" role="group" aria-label="Lọc theo học kì">
+            <button
+              type="button"
+              id="btn-sem-all"
+              className={`semester-pill ${semesterFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setSemesterFilter('all')}
+            >
+              Cả năm ({topics.length})
+            </button>
+            <button
+              type="button"
+              id="btn-sem-1"
+              className={`semester-pill hk1 ${semesterFilter === 1 ? 'active' : ''}`}
+              onClick={() => setSemesterFilter(1)}
+            >
+              Học kì 1 ({hk1Count})
+            </button>
+            <button
+              type="button"
+              id="btn-sem-2"
+              className={`semester-pill hk2 ${semesterFilter === 2 ? 'active' : ''}`}
+              onClick={() => setSemesterFilter(2)}
+            >
+              Học kì 2 ({hk2Count})
+            </button>
+          </div>
+
           <button
             type="button"
             className={`cat-pill ${effectiveCategory === 'all' ? 'active' : ''}`}
             onClick={() => setCategoryFilter('all')}
           >
-            Tất cả ({topics.length})
+            Tất cả ({semesterTopics.length})
           </button>
           {availableCategories.map((cat) => (
             <button
@@ -239,7 +274,7 @@ export function HomeView({
               className={`cat-pill ${effectiveCategory === cat ? 'active' : ''}`}
               onClick={() => setCategoryFilter(cat)}
             >
-              {cat} ({topics.filter((t) => t.category === cat).length})
+              {cat} ({semesterTopics.filter((t) => t.category === cat).length})
             </button>
           ))}
         </div>
@@ -276,7 +311,14 @@ export function HomeView({
                       <TopicIcon name={topic.icon} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <span className="topic-cat-badge">{topic.category}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', marginBottom: 4 }}>
+                        <span className={`semester-badge hk${topic.semester}`}>
+                          {topic.textbookUnit}
+                        </span>
+                        <span className="topic-cat-badge" style={{ marginBottom: 0 }}>
+                          {topic.category}
+                        </span>
+                      </div>
                       <h3>{topic.title}</h3>
                       <p>{topic.description}</p>
                     </div>

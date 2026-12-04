@@ -189,4 +189,22 @@ describe('Gamification Engine', () => {
     expect(spoken).toContain('3 phẩy 5 phần trăm');
     expect(spoken).not.toContain('✅');
   });
+
+  it('orders every grade strictly from Semester 1 (HK1) to Semester 2 (HK2) with sequential numbering', () => {
+    for (const gradeInfo of GRADES) {
+      const gradeTopics = TOPICS.filter((t) => t.grade === gradeInfo.grade);
+      expect(gradeTopics.length).toBeGreaterThanOrEqual(7);
+      let seenHk2 = false;
+      gradeTopics.forEach((topic, idx) => {
+        expect(topic.title.startsWith(`${gradeInfo.grade}.${idx + 1} `)).toBe(true);
+        expect(topic.shortTitle.startsWith(`${gradeInfo.grade}.${idx + 1} `)).toBe(true);
+        expect(topic.textbookUnit.startsWith(`HK${topic.semester}`)).toBe(true);
+        if (topic.semester === 2) {
+          seenHk2 = true;
+        } else {
+          expect(seenHk2).toBe(false);
+        }
+      });
+    }
+  });
 });

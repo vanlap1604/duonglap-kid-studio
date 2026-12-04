@@ -132,6 +132,8 @@ export type TopicCategory = 'Số học' | 'Hình học' | 'Đại lượng' | '
 export interface TopicDefinition {
   id: string;
   grade: GradeLevel;
+  semester: 1 | 2;
+  textbookUnit: string;
   category: TopicCategory;
   title: string;
   shortTitle: string;
